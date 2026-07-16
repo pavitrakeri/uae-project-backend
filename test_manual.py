@@ -2,6 +2,7 @@ import sys
 from app.services.validators.format_validator import check_format
 from app.services.validators.resolution_validator import check_resolution
 from app.services.validators.blur_validator import check_blur
+from app.services.validators.face_validator import check_face
 
 def main():
     if len(sys.argv) < 2:
@@ -29,6 +30,11 @@ def main():
         results.append(check_blur(file_path))
     except Exception as e:
         print(f"Error running check_blur: {e}")
+
+    try:
+        results.append(check_face(file_path))
+    except Exception as e:
+        print(f"Error running check_face: {e}")
 
     for res in results:
         print(res.model_dump_json(indent=2))
