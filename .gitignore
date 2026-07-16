@@ -1,0 +1,14 @@
+# Virtual environment
+venv/
+
+# Uploads directory
+uploads/
+
+# Database files
+*.db
+
+# Python cache
+__pycache__/
+
+# Environment variables
+.env
