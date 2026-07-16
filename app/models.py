@@ -1,0 +1,28 @@
+import uuid
+from datetime import datetime, timezone
+import enum
+from sqlalchemy import Column, String, Float, DateTime, Enum, JSON
+from app.database import Base
+
+class JobStatus(str, enum.Enum):
+    UPLOADED = "UPLOADED"
+    VALIDATING = "VALIDATING"
+    PASSED = "PASSED"
+    FAILED = "FAILED"
+    ERROR = "ERROR"
+
+def get_utc_now():
+    return datetime.now(timezone.utc)
+
+class ImageJob(Base):
+    __tablename__ = "image_jobs"
+
+    id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
+    original_filename = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    status = Column(Enum(JobStatus), default=JobStatus.UPLOADED, nullable=False)
+    compliance_score = Column(Float, nullable=True)
+    validation_results = Column(JSON, nullable=True)
+    issues_detected = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)
+    completed_at = Column(DateTime, nullable=True)

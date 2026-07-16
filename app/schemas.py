@@ -1,0 +1,28 @@
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Dict, Any, Optional
+from datetime import datetime
+
+class CheckResult(BaseModel):
+    check_name: str
+    passed: bool
+    score: float
+    fixable: bool
+    message: str
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+class UploadResponse(BaseModel):
+    job_id: str
+    status: str
+    message: str
+
+class JobReport(BaseModel):
+    job_id: str = Field(validation_alias="id")
+    original_filename: str
+    status: str
+    compliance_score: Optional[float] = None
+    validation_results: Optional[List[Dict[str, Any]]] = None
+    issues_detected: Optional[List[Any]] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
