@@ -28,6 +28,12 @@ class Settings(BaseSettings):
     BRIGHTNESS_MAX: float = 220.0   # avg pixel brightness; above = overexposed/washed out
     CONTRAST_MIN: float = 40.0      # std dev of pixel values; below = flat/low contrast
 
+    # Face Mesh — eye openness & head pose thresholds
+    EYE_OPEN_RATIO_MIN: float = 0.20   # eye aspect ratio (EAR); below = eyes closed/squinting
+    HEAD_TILT_MAX_DEG: float = 15.0    # max allowed roll (head tilt left/right) in degrees
+    HEAD_YAW_MAX_DEG: float = 20.0     # max allowed yaw (face turned left/right) in degrees
+    FACE_MESH_CONFIDENCE: float = 0.5  # min detection confidence for face mesh model
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()

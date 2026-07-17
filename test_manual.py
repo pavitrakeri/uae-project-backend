@@ -3,6 +3,7 @@ from app.services.validators.format_validator import check_format
 from app.services.validators.resolution_validator import check_resolution
 from app.services.validators.blur_validator import check_blur
 from app.services.validators.face_validator import check_face
+from app.services.validators.face_mesh_validator import check_face_mesh
 from app.services.validators.background_validator import check_background
 from app.services.validators.brightness_validator import check_brightness
 
@@ -37,6 +38,11 @@ def main():
         results.append(check_face(file_path))
     except Exception as e:
         print(f"Error running check_face: {e}")
+
+    try:
+        results.append(check_face_mesh(file_path))
+    except Exception as e:
+        print(f"Error running check_face_mesh: {e}")
 
     try:
         results.append(check_background(file_path))

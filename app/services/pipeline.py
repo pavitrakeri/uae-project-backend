@@ -6,14 +6,16 @@ from app.services.validators.blur_validator import check_blur
 from app.services.validators.face_validator import check_face
 from app.services.validators.background_validator import check_background
 from app.services.validators.brightness_validator import check_brightness
+from app.services.validators.face_mesh_validator import check_face_mesh
 
 WEIGHTS = {
-    "format_check": 0.10,
-    "resolution_check": 0.15,
-    "blur_check": 0.20,
-    "face_check": 0.25,
-    "background_check": 0.15,
-    "brightness_check": 0.15
+    "format_check":     0.08,
+    "resolution_check": 0.12,
+    "blur_check":       0.15,
+    "face_check":       0.20,
+    "face_mesh_check":  0.20,
+    "background_check": 0.13,
+    "brightness_check": 0.12
 }
 
 def run_validation(job_id: str, db: Session):
@@ -30,6 +32,7 @@ def run_validation(job_id: str, db: Session):
             check_resolution(job.file_path),
             check_blur(job.file_path),
             check_face(job.file_path),
+            check_face_mesh(job.file_path),
             check_background(job.file_path),
             check_brightness(job.file_path)
         ]
