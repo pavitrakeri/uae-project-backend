@@ -3,11 +3,17 @@ from app.models import ImageJob, JobStatus, get_utc_now
 from app.services.validators.format_validator import check_format
 from app.services.validators.resolution_validator import check_resolution
 from app.services.validators.blur_validator import check_blur
+from app.services.validators.face_validator import check_face
+from app.services.validators.background_validator import check_background
+from app.services.validators.brightness_validator import check_brightness
 
 WEIGHTS = {
-    "format_check": 0.2,
-    "resolution_check": 0.3,
-    "blur_check": 0.5
+    "format_check": 0.10,
+    "resolution_check": 0.15,
+    "blur_check": 0.20,
+    "face_check": 0.25,
+    "background_check": 0.15,
+    "brightness_check": 0.15
 }
 
 def run_validation(job_id: str, db: Session):
@@ -22,7 +28,10 @@ def run_validation(job_id: str, db: Session):
         results = [
             check_format(job.file_path),
             check_resolution(job.file_path),
-            check_blur(job.file_path)
+            check_blur(job.file_path),
+            check_face(job.file_path),
+            check_background(job.file_path),
+            check_brightness(job.file_path)
         ]
         
         score = sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results)

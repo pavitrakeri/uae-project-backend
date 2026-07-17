@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     FACE_CENTER_Y_MIN: float = 0.25
     FACE_CENTER_Y_MAX: float = 0.65
 
+    # Background validation thresholds (UAE visa requires plain white/off-white background)
+    BG_MIN_BRIGHTNESS: float = 150.0     # 0-255; relaxed to account for real lighting/shadows
+    BG_MAX_COLOR_VARIANCE: float = 5000.0 # relaxed to tolerate clothes near edges & JPEG artifacts
+    BG_SAMPLE_MARGIN: float = 0.05        # fraction of image edges to sample for background
+
+    # Brightness & contrast thresholds
+    BRIGHTNESS_MIN: float = 80.0    # avg pixel brightness; below = too dark
+    BRIGHTNESS_MAX: float = 220.0   # avg pixel brightness; above = overexposed/washed out
+    CONTRAST_MIN: float = 40.0      # std dev of pixel values; below = flat/low contrast
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()

@@ -3,6 +3,8 @@ from app.services.validators.format_validator import check_format
 from app.services.validators.resolution_validator import check_resolution
 from app.services.validators.blur_validator import check_blur
 from app.services.validators.face_validator import check_face
+from app.services.validators.background_validator import check_background
+from app.services.validators.brightness_validator import check_brightness
 
 def main():
     if len(sys.argv) < 2:
@@ -35,6 +37,16 @@ def main():
         results.append(check_face(file_path))
     except Exception as e:
         print(f"Error running check_face: {e}")
+
+    try:
+        results.append(check_background(file_path))
+    except Exception as e:
+        print(f"Error running check_background: {e}")
+
+    try:
+        results.append(check_brightness(file_path))
+    except Exception as e:
+        print(f"Error running check_brightness: {e}")
 
     for res in results:
         print(res.model_dump_json(indent=2))
