@@ -29,21 +29,38 @@ def run_validation(job_id: str, db: Session):
     db.commit()
     
     try:
-        results = [
-            check_format(job.file_path),
-            check_resolution(job.file_path),
-            check_blur(job.file_path),
-            check_face(job.file_path),
-            check_face_mesh(job.file_path),
-            check_glasses(job.file_path),
-            check_background(job.file_path),
-            check_brightness(job.file_path)
-        ]
-        
-        score = sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results)
-        score = round(score, 1)
-        
+        def run_checks(file_path):
+            return [
+                check_format(file_path),
+                check_resolution(file_path),
+                check_blur(file_path),
+                check_face(file_path),
+                check_face_mesh(file_path),
+                check_glasses(file_path),
+                check_background(file_path),
+                check_brightness(file_path)
+            ]
+            
+        results = run_checks(job.file_path)
+        score = round(sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results), 1)
         issues = [r.message for r in results if not r.passed]
+        
+        # Check if we should attempt auto-correction
+        failed_checks = [r.check_name for r in results if not r.passed]
+        all_fixable = all(r.fixable for r in results if not r.passed)
+        
+        if issues and all_fixable:
+            from app.services.auto_corrector import auto_correct_image
+            new_file_path = auto_correct_image(job.file_path, failed_checks)
+            
+            if new_file_path != job.file_path:
+                job.auto_corrected = True
+                job.corrected_file_path = new_file_path
+                
+                # Re-run validation on the newly corrected image
+                results = run_checks(new_file_path)
+                score = round(sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results), 1)
+                issues = [r.message for r in results if not r.passed]
         
         job.validation_results = [r.model_dump() for r in results]
         job.issues_detected = issues

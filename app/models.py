@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 import enum
-from sqlalchemy import Column, String, Float, DateTime, Enum, JSON
+from sqlalchemy import Column, String, Float, DateTime, Enum, JSON, Boolean
 from app.database import Base
 
 class JobStatus(str, enum.Enum):
@@ -26,3 +26,6 @@ class ImageJob(Base):
     issues_detected = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=get_utc_now, nullable=False)
     completed_at = Column(DateTime, nullable=True)
+    corrected_file_path = Column(String, nullable=True)
+    auto_corrected = Column(Boolean, default=False, nullable=False)
+

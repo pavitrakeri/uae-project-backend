@@ -7,3 +7,5 @@ opencv-python-headless
 numpy
 Pillow
 mediapipe
+rembg[cpu]
+onnxruntime

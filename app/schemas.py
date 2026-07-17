@@ -24,5 +24,7 @@ class JobReport(BaseModel):
     issues_detected: Optional[List[Any]] = None
     created_at: datetime
     completed_at: Optional[datetime] = None
+    corrected_file_path: Optional[str] = None
+    auto_corrected: bool = False
 
     model_config = ConfigDict(from_attributes=True)
