@@ -18,3 +18,7 @@ test_images/
 test_manual.py
 test_api.py
 download_test_faces.py
+
+# MediaPipe model files (large binaries — downloaded automatically at runtime)
+*.tflite
+*.task

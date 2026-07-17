@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     HEAD_YAW_MAX_DEG: float = 20.0     # max allowed yaw (face turned left/right) in degrees
     FACE_MESH_CONFIDENCE: float = 0.5  # min detection confidence for face mesh model
 
+    # Glasses detection — eye region analysis
+    GLASSES_EDGE_THRESHOLD: float = 15.0  # Canny lower threshold; glasses frames create strong edges
+    GLASSES_EDGE_RATIO_MAX: float = 0.35  # max fraction of eye-region pixels that are edges; above = glasses likely
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()
