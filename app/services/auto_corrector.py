@@ -1,14 +1,25 @@
 import os
 import cv2
 import numpy as np
-from rembg import remove
-import mediapipe as mp
 from app.config import settings
-from app.services.validators.face_validator import get_face_detector
 
+try:
+    from rembg import remove
+    REMBG_AVAILABLE = True
+except ImportError:
+    REMBG_AVAILABLE = False
+
+try:
+    import mediapipe as mp
+    from app.services.validators.face_validator import get_face_detector
+    MEDIAPIPE_AVAILABLE = True
+except ImportError:
+    MEDIAPIPE_AVAILABLE = False
 
 def fix_background(image_bgr: np.ndarray) -> np.ndarray:
     """Removes the background and replaces it with pure white."""
+    if not REMBG_AVAILABLE:
+        return image_bgr
     # rembg expects RGB or BGR depending on usage, but typically works best with raw bytes
     # or PIL images. We can pass a numpy array directly (BGR is fine, but RGB is safer).
     image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
@@ -50,6 +61,8 @@ def fix_brightness_contrast(image_bgr: np.ndarray) -> np.ndarray:
 
 def fix_face_position(image_bgr: np.ndarray) -> np.ndarray:
     """Calculates ideal crop bounds to perfectly center and size the face, padding with white if needed."""
+    if not MEDIAPIPE_AVAILABLE:
+        return image_bgr
     img_h, img_w = image_bgr.shape[:2]
     rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)

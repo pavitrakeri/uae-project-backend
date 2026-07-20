@@ -1,8 +1,13 @@
 import cv2
 import numpy as np
-import easyocr
 from app.schemas import CheckResult
 from app.config import settings
+
+try:
+    import easyocr
+    EASYOCR_AVAILABLE = True
+except ImportError:
+    EASYOCR_AVAILABLE = False
 
 _reader = None
 
@@ -14,6 +19,15 @@ def get_ocr_reader():
     return _reader
 
 def check_ocr_readability(file_path: str) -> CheckResult:
+    if not EASYOCR_AVAILABLE:
+        return CheckResult(
+            check_name="ocr_readability_check",
+            passed=True,
+            score=100.0,
+            fixable=False,
+            message="OCR check skipped (EasyOCR not available on this deployment tier)",
+            details={"skipped": True}
+        )
     """
     Checks if the image contains readable text. 
     If no text is found, it assumes the image is just a headshot and passes.

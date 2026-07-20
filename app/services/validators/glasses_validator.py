@@ -4,9 +4,14 @@ import numpy as np
 
 os.environ['GLOG_minloglevel'] = '2'
 
-import mediapipe as mp
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
+try:
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+    MEDIAPIPE_AVAILABLE = True
+except ImportError:
+    MEDIAPIPE_AVAILABLE = False
+
 from app.schemas import CheckResult
 from app.config import settings
 
@@ -78,6 +83,15 @@ def _eye_region_edge_ratio(gray_img, bbox):
 
 
 def check_glasses(file_path: str) -> CheckResult:
+    if not MEDIAPIPE_AVAILABLE:
+        return CheckResult(
+            check_name="glasses_check",
+            passed=True,
+            score=100.0,
+            fixable=False,
+            message="Glasses check skipped (AI model not available on this deployment tier)",
+            details={"skipped": True}
+        )
     img = cv2.imread(file_path)
     if img is None:
         return CheckResult(

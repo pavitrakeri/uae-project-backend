@@ -1,14 +1,19 @@
 import os
 import cv2
-import requests
-import mediapipe as mp
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
 from app.schemas import CheckResult
 from app.config import settings
 
 # Suppress MediaPipe logs
 os.environ['GLOG_minloglevel'] = '2'
+
+try:
+    import requests
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+    MEDIAPIPE_AVAILABLE = True
+except ImportError:
+    MEDIAPIPE_AVAILABLE = False
 
 MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
 MODEL_PATH = os.path.join(os.path.dirname(__file__), 'blaze_face_short_range.tflite')
@@ -29,6 +34,15 @@ def get_face_detector():
     return vision.FaceDetector.create_from_options(options)
 
 def check_face(file_path: str) -> CheckResult:
+    if not MEDIAPIPE_AVAILABLE:
+        return CheckResult(
+            check_name="face_check",
+            passed=True,
+            score=100.0,
+            fixable=False,
+            message="Face check skipped (AI model not available on this deployment tier)",
+            details={"skipped": True}
+        )
     img = cv2.imread(file_path)
     if img is None:
         return CheckResult(
