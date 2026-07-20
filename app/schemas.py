@@ -24,7 +24,19 @@ class JobReport(BaseModel):
     issues_detected: Optional[List[Any]] = None
     created_at: datetime
     completed_at: Optional[datetime] = None
+    file_path: Optional[str] = None
     corrected_file_path: Optional[str] = None
     auto_corrected: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+class TopIssue(BaseModel):
+    issue: str
+    count: int
+
+class AnalyticsResponse(BaseModel):
+    total_submissions: int
+    pass_rate: float
+    average_compliance_score: float
+    auto_correction_rate: float
+    top_failure_reasons: List[TopIssue]

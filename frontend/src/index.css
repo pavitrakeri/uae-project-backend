@@ -1,0 +1,233 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Design Tokens from SKILL.md (Soft Structuralism / Agency Tier) */
+  --color-bg-base: #FDFBF7; /* Warm cream/paper base */
+  --color-bg-card: #FFFFFF;
+  
+  --color-ink-navy: #09090b; /* Almost black */
+  --color-text-muted: #71717a;
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-soft: rgba(0, 0, 0, 0.04);
+
+  --color-verify-teal: #0F6B66;
+  --color-pass-green: #15803d;
+  --color-fail-crimson: #b91c1c;
+  --color-flag-amber: #b45309;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+
+  /* Motion Physics (SKILL.md Section 5) */
+  --spring-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-long: 700ms;
+  --duration-med: 400ms;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-base);
+  color: var(--color-ink-navy);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  color: var(--color-ink-navy);
+  letter-spacing: -0.02em;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+/* Layout utilities */
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 4rem 2rem; /* Macro-whitespace */
+}
+
+/* Double-Bezel Architecture (SKILL.md Section 4) */
+.double-bezel {
+  background: var(--color-border-soft);
+  padding: 8px; /* Outer shell padding */
+  border-radius: 2rem; /* Exaggerated outer radius */
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.8), 0 0 0 1px var(--color-border);
+}
+
+.double-bezel-inner {
+  background-color: var(--color-bg-card);
+  border-radius: calc(2rem - 8px); /* Mathematically perfectly concentric */
+  padding: 2rem;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), inset 0 1px 1px rgba(255,255,255,1);
+  height: 100%;
+}
+
+/* Header (Fluid Island Nav style) */
+.app-header {
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--color-ink-navy);
+  padding: 1rem 2rem;
+  margin: 1.5rem auto;
+  max-width: 1200px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.08), inset 0 1px 1px rgba(255,255,255,1);
+  border: 1px solid var(--color-border);
+  position: sticky;
+  top: 1.5rem;
+  z-index: 50;
+}
+
+.app-header h1 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.app-header-brand {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* Magnetic Button Physics (SKILL.md Section 5B) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 9999px; /* Pill */
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-med) var(--spring-easing);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background-color: var(--color-verify-teal);
+  color: white;
+  padding-right: 0.5rem; /* Room for nested icon */
+}
+
+.btn-primary:hover {
+  background-color: #0b4e4a;
+  box-shadow: 0 10px 20px -5px rgba(15, 107, 102, 0.3);
+}
+
+/* Nested Trailing Icon */
+.btn-icon-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.2);
+  margin-left: 0.75rem;
+  transition: transform var(--duration-med) var(--spring-easing);
+}
+
+.btn-primary:hover .btn-icon-wrapper {
+  transform: scale(1.05) translateX(2px) translateY(-1px);
+}
+
+.btn-outline {
+  border: 1px solid var(--color-border);
+  background-color: transparent;
+  color: var(--color-ink-navy);
+}
+
+.btn-outline:hover {
+  background-color: rgba(0,0,0,0.02);
+}
+
+/* Status Chips */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font-mono);
+  border: 1px solid transparent;
+}
+
+.status-chip.pass {
+  background-color: rgba(21, 128, 61, 0.1);
+  color: var(--color-pass-green);
+  border-color: rgba(21, 128, 61, 0.2);
+}
+
+.status-chip.fail {
+  background-color: rgba(185, 28, 28, 0.1);
+  color: var(--color-fail-crimson);
+  border-color: rgba(185, 28, 28, 0.2);
+}
+
+.status-chip.flag {
+  background-color: rgba(180, 83, 9, 0.1);
+  color: var(--color-flag-amber);
+  border-color: rgba(180, 83, 9, 0.2);
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp var(--duration-long) var(--spring-easing) forwards;
+  opacity: 0;
+}
+
+/* Eyebrow Tag */
+.eyebrow {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--color-border-soft);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--color-text-muted);
+}

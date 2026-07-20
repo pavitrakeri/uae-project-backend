@@ -7,6 +7,7 @@ from app.services.validators.face_mesh_validator import check_face_mesh
 from app.services.validators.glasses_validator import check_glasses
 from app.services.validators.background_validator import check_background
 from app.services.validators.brightness_validator import check_brightness
+from app.services.validators.ocr_validator import check_ocr_readability
 
 from app.services.auto_corrector import auto_correct_image
 
@@ -27,6 +28,7 @@ def run_checks(file_path):
     try_check(check_glasses)
     try_check(check_background)
     try_check(check_brightness)
+    try_check(check_ocr_readability)
     
     return results
 

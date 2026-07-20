@@ -38,6 +38,16 @@ class Settings(BaseSettings):
     GLASSES_EDGE_THRESHOLD: float = 15.0  # Canny lower threshold; glasses frames create strong edges
     GLASSES_EDGE_RATIO_MAX: float = 0.35  # max fraction of eye-region pixels that are edges; above = glasses likely
 
+    # Auto-Cropper Target Settings
+    TARGET_FACE_RATIO: float = 0.60       # target face height as fraction of total image height
+    TARGET_FACE_CENTER_X: float = 0.50    # perfectly horizontal centered
+    TARGET_FACE_CENTER_Y: float = 0.45    # face slightly above vertical center (leaves room for shoulders)
+    TARGET_RESOLUTION: int = 800          # final output resolution (800x800 square)
+    
+    # OCR Settings
+    OCR_MIN_CHARS: int = 15               # Minimum number of detected characters to treat image as a document
+    OCR_MIN_CONFIDENCE: float = 0.60      # Minimum average confidence score to pass readability check
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()

@@ -3,6 +3,10 @@ from app.config import settings
 from app.database import engine, Base
 from app.api.routes import router
 
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+import os
+
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -10,6 +14,22 @@ app = FastAPI(
     description="AI-Powered UAE Visa Image Validation & Auto-Correction System",
     version="0.1.0"
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",      # local Vite dev server
+        "http://localhost:3000",      # alternative local port
+        "https://*.vercel.app",       # Vercel preview deployments
+        "*",                          # allow all for now — lock this down to your exact Vercel URL after first deploy
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 app.include_router(router)
 

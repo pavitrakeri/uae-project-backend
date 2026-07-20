@@ -2,7 +2,9 @@ import os
 import cv2
 import numpy as np
 from rembg import remove
+import mediapipe as mp
 from app.config import settings
+from app.services.validators.face_validator import get_face_detector
 
 
 def fix_background(image_bgr: np.ndarray) -> np.ndarray:
@@ -46,6 +48,77 @@ def fix_brightness_contrast(image_bgr: np.ndarray) -> np.ndarray:
     return final_bgr
 
 
+def fix_face_position(image_bgr: np.ndarray) -> np.ndarray:
+    """Calculates ideal crop bounds to perfectly center and size the face, padding with white if needed."""
+    img_h, img_w = image_bgr.shape[:2]
+    rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
+
+    with get_face_detector() as detector:
+        detection_result = detector.detect(mp_image)
+
+    detections = detection_result.detections if detection_result.detections else []
+    if len(detections) != 1:
+        # If no face or multiple faces, we cannot safely auto-crop
+        return image_bgr
+
+    bbox = detections[0].bounding_box
+    face_pixel_height = bbox.height
+    face_center_x = bbox.origin_x + bbox.width / 2.0
+    face_center_y = bbox.origin_y + bbox.height / 2.0
+
+    # Calculate target image size to make the face height exactly TARGET_FACE_RATIO
+    target_img_height = face_pixel_height / settings.TARGET_FACE_RATIO
+    target_img_width = target_img_height  # We want a square image
+
+    # Calculate where the top-left corner of the crop should be in the original image
+    crop_x1 = face_center_x - (settings.TARGET_FACE_CENTER_X * target_img_width)
+    crop_y1 = face_center_y - (settings.TARGET_FACE_CENTER_Y * target_img_height)
+    crop_x2 = crop_x1 + target_img_width
+    crop_y2 = crop_y1 + target_img_height
+
+    # Create a white canvas of the target size
+    canvas_h, canvas_w = int(target_img_height), int(target_img_width)
+    if canvas_h <= 0 or canvas_w <= 0:
+        return image_bgr
+        
+    canvas = np.ones((canvas_h, canvas_w, 3), dtype=np.uint8) * 255
+
+    # Calculate the intersection between the crop box and the original image
+    src_x1 = max(0, int(crop_x1))
+    src_y1 = max(0, int(crop_y1))
+    src_x2 = min(img_w, int(crop_x2))
+    src_y2 = min(img_h, int(crop_y2))
+
+    # Calculate where this intersection goes on the new canvas
+    dst_x1 = src_x1 - int(crop_x1)
+    dst_y1 = src_y1 - int(crop_y1)
+    
+    paste_w = src_x2 - src_x1
+    paste_h = src_y2 - src_y1
+    
+    # Fix float rounding off-by-one errors that might push dst_x2/dst_y2 slightly past canvas bounds
+    if dst_x1 + paste_w > canvas_w:
+        paste_w = canvas_w - dst_x1
+        src_x2 = src_x1 + paste_w
+    if dst_y1 + paste_h > canvas_h:
+        paste_h = canvas_h - dst_y1
+        src_y2 = src_y1 + paste_h
+        
+    dst_x2 = dst_x1 + paste_w
+    dst_y2 = dst_y1 + paste_h
+
+    # Paste the original image onto the white canvas
+    if dst_x2 > dst_x1 and dst_y2 > dst_y1:
+        canvas[dst_y1:dst_y2, dst_x1:dst_x2] = image_bgr[src_y1:src_y2, src_x1:src_x2]
+
+    # Resize to the final standard output resolution
+    final_size = (settings.TARGET_RESOLUTION, settings.TARGET_RESOLUTION)
+    final_img = cv2.resize(canvas, final_size, interpolation=cv2.INTER_LANCZOS4)
+    
+    return final_img
+
+
 def auto_correct_image(file_path: str, failed_checks: list[str]) -> str:
     """
     Applies necessary corrections based on which checks failed.
@@ -56,6 +129,10 @@ def auto_correct_image(file_path: str, failed_checks: list[str]) -> str:
         return file_path
         
     corrected = False
+    
+    if "face_check" in failed_checks or "resolution_check" in failed_checks:
+        img = fix_face_position(img)
+        corrected = True
     
     if "background_check" in failed_checks:
         img = fix_background(img)

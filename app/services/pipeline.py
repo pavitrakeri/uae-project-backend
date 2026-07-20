@@ -8,6 +8,7 @@ from app.services.validators.background_validator import check_background
 from app.services.validators.brightness_validator import check_brightness
 from app.services.validators.face_mesh_validator import check_face_mesh
 from app.services.validators.glasses_validator import check_glasses
+from app.services.validators.ocr_validator import check_ocr_readability
 
 WEIGHTS = {
     "format_check":     0.07,
@@ -38,7 +39,8 @@ def run_validation(job_id: str, db: Session):
                 check_face_mesh(file_path),
                 check_glasses(file_path),
                 check_background(file_path),
-                check_brightness(file_path)
+                check_brightness(file_path),
+                check_ocr_readability(file_path)
             ]
             
         results = run_checks(job.file_path)
