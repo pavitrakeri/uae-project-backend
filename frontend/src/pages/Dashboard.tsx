@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, CheckCircle, XCircle, Zap, ShieldAlert, TrendingUp } from 'lucide-react';
+import { Activity, CheckCircle, Zap, ShieldAlert, TrendingUp } from 'lucide-react';
 import { API_BASE } from '../config';
 
 interface TopIssue {
