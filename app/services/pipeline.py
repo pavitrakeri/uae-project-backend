@@ -11,6 +11,8 @@ from app.services.validators.face_mesh_validator import check_face_mesh
 from app.services.validators.glasses_validator import check_glasses
 from app.services.validators.ocr_validator import check_ocr_readability
 
+from app.schemas import CheckResult
+
 WEIGHTS = {
     "format_check":     0.07,
     "resolution_check": 0.10,
@@ -22,19 +24,34 @@ WEIGHTS = {
     "brightness_check": 0.10
 }
 
+def _safe_run(check_fn, file_path: str) -> CheckResult:
+    """Run a validator safely — if it crashes, return a graceful error result."""
+    try:
+        return check_fn(file_path)
+    except Exception as e:
+        return CheckResult(
+            check_name=check_fn.__name__,
+            passed=False,
+            score=0.0,
+            fixable=False,
+            message="Check encountered an unexpected error",
+            details={"error": str(e)}
+        )
+
 def run_local_checks(file_path: str) -> list:
-    """Run all mathematical validators sequentially in a single thread."""
+    """Run all validators sequentially. Each is isolated so one crash never kills the rest."""
     return [
-        check_format(file_path),
-        check_resolution(file_path),
-        check_blur(file_path),
-        check_face(file_path),
-        check_face_mesh(file_path),
-        check_glasses(file_path),
-        check_background(file_path),
-        check_brightness(file_path),
-        check_ocr_readability(file_path)
+        _safe_run(check_format,           file_path),
+        _safe_run(check_resolution,       file_path),
+        _safe_run(check_blur,             file_path),
+        _safe_run(check_face,             file_path),
+        _safe_run(check_face_mesh,        file_path),
+        _safe_run(check_glasses,          file_path),
+        _safe_run(check_background,       file_path),
+        _safe_run(check_brightness,       file_path),
+        _safe_run(check_ocr_readability,  file_path),
     ]
+
 
 async def run_checks_async(file_path: str) -> list:
     """Run the network-bound AI Vision check concurrently with the CPU-bound mathematical checks."""
