@@ -120,7 +120,8 @@ const Dashboard = () => {
     );
   }
 
-  const maxCount = Math.max(...(data.top_failure_reasons.map(r => r.count)), 1);
+  const counts = data.top_failure_reasons?.map(r => r.count) || [];
+  const maxCount = Math.max(1, ...counts);
 
   return (
     <div style={{ paddingTop: 0 }}>
