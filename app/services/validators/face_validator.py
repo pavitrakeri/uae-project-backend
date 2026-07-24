@@ -61,10 +61,9 @@ def check_face(file_path: str) -> CheckResult:
             details={}
         )
 
-    rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-
     try:
+        rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
         detector = get_face_detector()
         detection_result = detector.detect(mp_image)
     except Exception as e:

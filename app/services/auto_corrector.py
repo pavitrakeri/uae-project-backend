@@ -72,14 +72,15 @@ def fix_face_position(image_bgr: np.ndarray) -> np.ndarray:
     """Calculates ideal crop bounds to perfectly center and size the face, padding with white if needed."""
     if not MEDIAPIPE_AVAILABLE:
         return image_bgr
-    img_h, img_w = image_bgr.shape[:2]
-    rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-
-    detector = get_face_detector()
-    detection_result = detector.detect(mp_image)
-
-    detections = detection_result.detections if detection_result.detections else []
+    try:
+        img_h, img_w = image_bgr.shape[:2]
+        rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
+        detector = get_face_detector()
+        detection_result = detector.detect(mp_image)
+        detections = detection_result.detections if detection_result.detections else []
+    except Exception:
+        return image_bgr
     if len(detections) != 1:
         # If no face or multiple faces, we cannot safely auto-crop
         return image_bgr

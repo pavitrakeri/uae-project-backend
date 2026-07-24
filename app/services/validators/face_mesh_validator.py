@@ -123,11 +123,10 @@ def check_face_mesh(file_path: str) -> CheckResult:
             details={}
         )
 
-    img_h, img_w = img.shape[:2]
-    rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-
     try:
+        img_h, img_w = img.shape[:2]
+        rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
         landmarker = get_face_mesher()
         result = landmarker.detect(mp_image)
     except Exception as e:
