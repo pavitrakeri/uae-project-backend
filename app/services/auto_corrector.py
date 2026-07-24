@@ -16,6 +16,15 @@ try:
 except ImportError:
     MEDIAPIPE_AVAILABLE = False
 
+_rembg_session = None
+
+def get_rembg_session():
+    global _rembg_session
+    if _rembg_session is None:
+        from rembg import new_session
+        _rembg_session = new_session()
+    return _rembg_session
+
 def fix_background(image_bgr: np.ndarray) -> np.ndarray:
     """Removes the background and replaces it with pure white."""
     if not REMBG_AVAILABLE:
@@ -25,7 +34,7 @@ def fix_background(image_bgr: np.ndarray) -> np.ndarray:
     image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     
     # Remove background. Returns RGBA image with transparent background
-    bg_removed_rgba = remove(image_rgb)
+    bg_removed_rgba = remove(image_rgb, session=get_rembg_session())
     
     # Composite over a pure white background
     white_bg = np.ones_like(bg_removed_rgba, dtype=np.uint8) * 255
@@ -67,8 +76,8 @@ def fix_face_position(image_bgr: np.ndarray) -> np.ndarray:
     rgb_img = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
 
-    with get_face_detector() as detector:
-        detection_result = detector.detect(mp_image)
+    detector = get_face_detector()
+    detection_result = detector.detect(mp_image)
 
     detections = detection_result.detections if detection_result.detections else []
     if len(detections) != 1:
@@ -143,12 +152,12 @@ def auto_correct_image(file_path: str, failed_checks: list[str]) -> str:
         
     corrected = False
     
-    if "face_check" in failed_checks or "resolution_check" in failed_checks:
-        img = fix_face_position(img)
-        corrected = True
-    
     if "background_check" in failed_checks:
         img = fix_background(img)
+        corrected = True
+
+    if "face_check" in failed_checks or "resolution_check" in failed_checks:
+        img = fix_face_position(img)
         corrected = True
         
     if "brightness_check" in failed_checks:

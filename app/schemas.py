@@ -27,6 +27,7 @@ class JobReport(BaseModel):
     file_path: Optional[str] = None
     corrected_file_path: Optional[str] = None
     auto_corrected: bool = False
+    can_be_corrected: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

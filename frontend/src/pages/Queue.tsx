@@ -1,6 +1,5 @@
 import { useRef, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle, XCircle, AlertTriangle, UploadCloud } from 'lucide-react';
 import { API_BASE } from '../config';
 
 interface JobSummary {
@@ -10,155 +9,304 @@ interface JobSummary {
   score: number | null;
 }
 
-const Queue = () => {
-  const [jobs, setJobs] = useState<JobSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+// Score color helper
+const scoreColor = (score: number | null) => {
+  if (score === null) return 'var(--color-text-muted)';
+  if (score >= 85) return 'var(--color-green)';
+  if (score >= 60) return 'var(--color-amber)';
+  return 'var(--color-red)';
+};
 
+// Score bar fill color
+const barColor = (score: number | null) => {
+  if (score === null) return 'var(--glass-border-bright)';
+  if (score >= 85) return 'var(--color-green)';
+  if (score >= 60) return 'var(--color-amber)';
+  return 'var(--color-red)';
+};
+
+// Status badge
+const StatusBadge = ({ status }: { status: string }) => {
+  const map: Record<string, { label: string; cls: string }> = {
+    PASSED:    { label: 'Passed',    cls: 'pass'    },
+    FAILED:    { label: 'Failed',    cls: 'fail'    },
+    VALIDATING:{ label: 'Scanning…', cls: 'pending' },
+    UPLOADED:  { label: 'Queued',    cls: 'pending' },
+    ERROR:     { label: 'Error',     cls: 'fail'    },
+  };
+  const { label, cls } = map[status] ?? { label: status, cls: 'flag' };
+  return <span className={`status-chip ${cls}`}>{label}</span>;
+};
+
+const Queue = () => {
+  const [jobs, setJobs]               = useState<JobSummary[]>([]);
+  const [loading, setLoading]         = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
+  const navigate     = useNavigate();
 
   const fetchJobs = () => {
     fetch(`${API_BASE}/api/v1/jobs`)
-      .then(res => res.json())
-      .then(data => {
-        setJobs(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error("Error fetching jobs", err);
-        setLoading(false);
-      });
+      .then(r => r.json())
+      .then(d => { setJobs(d); setLoading(false); })
+      .catch(() => setLoading(false));
   };
 
-  useEffect(() => {
-    fetchJobs();
-  }, []);
+  useEffect(() => { fetchJobs(); }, []);
 
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processFile = async (file: File) => {
     setIsUploading(true);
-    const formData = new FormData();
-    formData.append('file', file);
-
+    setUploadError(null);
+    const fd = new FormData();
+    fd.append('file', file);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/images/upload`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        // Redirect directly to the review page for the newly uploaded job
+      const res = await fetch(`${API_BASE}/api/v1/images/upload`, { method: 'POST', body: fd });
+      if (res.ok) {
+        const data = await res.json();
         navigate(`/review/${data.job_id}`);
       } else {
-        const errData = await response.json();
-        alert(`Upload failed: ${errData.detail}`);
+        const err = await res.json();
+        setUploadError(err.detail || 'Upload failed');
       }
-    } catch (err) {
-      console.error("Upload error", err);
-      alert("An error occurred during upload.");
+    } catch {
+      setUploadError('Network error — check your connection.');
     } finally {
       setIsUploading(false);
-      // Reset input so the same file can be uploaded again if needed
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
-  const getStatusChip = (status: string) => {
-    switch (status) {
-      case 'PASSED':
-        return <span className="status-chip pass"><CheckCircle size={14} className="mr-1" /> PASSED</span>;
-      case 'FAILED':
-        return <span className="status-chip fail"><XCircle size={14} className="mr-1" /> FAILED</span>;
-      case 'VALIDATING':
-      case 'UPLOADED':
-        return <span className="status-chip pending"><Clock size={14} className="mr-1" /> {status}</span>;
-      default:
-        return <span className="status-chip flag"><AlertTriangle size={14} className="mr-1" /> {status}</span>;
-    }
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) processFile(f);
   };
 
-  if (loading) {
-    return <div className="card">Loading queue data...</div>;
-  }
-
   return (
-    <div className="container animate-fade-up" style={{ paddingTop: 0 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem' }}>
-        <div>
-          <div className="eyebrow">Terminal</div>
-          <h2 style={{ fontSize: '2rem' }}>Submission Queue</h2>
-        </div>
-        <div>
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
-            accept=".jpg,.jpeg,.png,.pdf" 
-            style={{ display: 'none' }} 
-          />
-          <button 
-            className="btn btn-primary" 
-            onClick={handleUploadClick}
-            disabled={isUploading}
-          >
-            {isUploading ? 'Validating...' : 'Submit Document'}
-            <div className="btn-icon-wrapper">
-              <UploadCloud size={14} />
+    <div style={{ paddingTop: 0 }}>
+
+      {/* ── Full-screen processing overlay ── */}
+      {isUploading && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 200,
+          background: 'rgba(3,3,5,0.85)',
+          backdropFilter: 'blur(20px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center', gap: '2rem',
+        }}>
+          <div className="double-bezel animate-fade-up" style={{ width: 'min(420px, 90vw)' }}>
+            <div className="double-bezel-inner" style={{ textAlign: 'center', padding: '3rem 2.5rem' }}>
+              {/* Spinning ring */}
+              <div style={{
+                width: 72, height: 72, borderRadius: '50%',
+                border: '2px solid var(--glass-border)',
+                borderTopColor: 'var(--color-teal)',
+                animation: 'spin 0.9s linear infinite',
+                margin: '0 auto 2rem',
+              }} />
+              <h3 style={{ fontSize: '1.25rem', marginBottom: '0.65rem' }}>
+                AI Validation in Progress
+              </h3>
+              <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.825rem', lineHeight: 1.7 }}>
+                Running 9 compliance layers<br />and GPT-4o vision analysis…
+              </p>
             </div>
-          </button>
+          </div>
+          <p className="mono animate-fade-up delay-200" style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+            Do not close this window
+          </p>
+        </div>
+      )}
+
+      {/* ── Page header ── */}
+      <div className="animate-fade-up" style={{ marginBottom: '2.5rem' }}>
+        <div className="eyebrow">Submission Queue</div>
+        <h2 style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', letterSpacing: '-0.03em', lineHeight: 1 }}>
+          Document<br />
+          <span style={{ color: 'var(--color-teal)' }}>Intake Terminal</span>
+        </h2>
+        <p style={{ marginTop: '0.85rem', color: 'var(--color-text-secondary)', fontSize: '0.875rem', maxWidth: '440px', lineHeight: 1.7 }}>
+          Upload a UAE visa photo for instant AI compliance analysis across 9 strict verification layers.
+        </p>
+      </div>
+
+      {/* ── Magnetic Dropzone ── */}
+      <div
+        className={`double-bezel magnetic-dropzone animate-fade-up delay-100${isDragActive ? ' is-drag-active' : ''}`}
+        style={{ marginBottom: '2.5rem', borderRadius: '1.5rem' }}
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={e => { e.preventDefault(); setIsDragActive(true); }}
+        onDragLeave={e => { e.preventDefault(); setIsDragActive(false); }}
+        onDrop={e => { e.preventDefault(); setIsDragActive(false); const f = e.dataTransfer.files?.[0]; if (f) processFile(f); }}
+      >
+        <div className="double-bezel-inner magnetic-dropzone-inner"
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 2rem', textAlign: 'center', gap: '1.25rem' }}
+        >
+          {/* Icon ring */}
+          <div style={{
+            width: 72, height: 72, borderRadius: '50%',
+            border: `1.5px solid ${isDragActive ? 'var(--color-teal)' : 'var(--glass-border-bright)'}`,
+            background: isDragActive ? 'var(--color-teal-glow)' : 'var(--glass-fill)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            transition: 'all 0.35s var(--ease-out)',
+            boxShadow: isDragActive ? '0 0 30px -5px var(--color-teal-glow)' : 'none',
+          }}>
+            {/* Upload arrow SVG — ultra-light line style */}
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
+              stroke={isDragActive ? 'var(--color-teal)' : 'var(--color-text-secondary)'}
+              strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+              style={{ transition: 'all 0.35s var(--ease-out)', transform: isDragActive ? 'translateY(-2px)' : 'none' }}
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+
+          <div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.4rem', color: isDragActive ? 'var(--color-teal)' : 'var(--color-text-primary)', transition: 'color 0.3s' }}>
+              {isDragActive ? 'Release to analyse' : 'Drop photo here or click to browse'}
+            </h3>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', lineHeight: 1.6 }}>
+              JPG · PNG · Max 10 MB per file
+            </p>
+          </div>
+
+          {uploadError && (
+            <div style={{
+              padding: '0.6rem 1.25rem',
+              background: 'var(--color-red-dim)',
+              border: '1px solid rgba(239,68,68,0.2)',
+              borderRadius: '9999px',
+              color: 'var(--color-red)',
+              fontSize: '0.75rem', fontWeight: 600,
+            }}>
+              {uploadError}
+            </div>
+          )}
         </div>
       </div>
-      
-      <div className="double-bezel">
+
+      <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png" style={{ display: 'none' }} onChange={onFileChange} />
+
+      {/* ── Job list ── */}
+      <div className="double-bezel animate-fade-up delay-150">
         <div className="double-bezel-inner" style={{ padding: 0, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead style={{ backgroundColor: 'var(--color-bg-base)', borderBottom: '1px solid var(--color-border)' }}>
-              <tr>
-                <th style={{ padding: '1.25rem 1.5rem', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}>Job ID</th>
-                <th style={{ padding: '1.25rem 1.5rem', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}>Filename</th>
-                <th style={{ padding: '1.25rem 1.5rem', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}>Score</th>
-                <th style={{ padding: '1.25rem 1.5rem', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}>Status</th>
-                <th style={{ padding: '1.25rem 1.5rem', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                    No submissions found.
-                  </td>
-                </tr>
-              ) : (
-                jobs.map((job) => (
-                  <tr key={job.job_id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    <td className="mono" style={{ padding: '1.25rem 1.5rem', fontSize: '0.875rem' }}>
-                      {job.job_id.split('-')[0]}
-                    </td>
-                    <td style={{ padding: '1.25rem 1.5rem', fontWeight: 600 }}>{job.filename}</td>
-                    <td className="mono" style={{ padding: '1.25rem 1.5rem', fontWeight: 600 }}>
-                      {job.score !== null ? job.score.toFixed(1) : '-'}
-                    </td>
-                    <td style={{ padding: '1.25rem 1.5rem' }}>{getStatusChip(job.status)}</td>
-                    <td style={{ padding: '1.25rem 1.5rem' }}>
-                      <Link to={`/review/${job.job_id}`} className="btn" style={{ padding: '0.5rem 1rem', fontSize: '0.75rem', backgroundColor: 'var(--color-bg-base)', color: 'var(--color-ink-navy)', border: '1px solid var(--color-border)' }}>
-                        Review
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+
+          {/* Table header */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: '140px 1fr 110px 120px 90px',
+            gap: '1rem',
+            padding: '1rem 1.5rem',
+            borderBottom: '1px solid var(--glass-border)',
+            background: 'var(--glass-fill)',
+          }}>
+            {['Job ID', 'Filename', 'Score', 'Status', ''].map(h => (
+              <span key={h} className="mono" style={{
+                fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase',
+                letterSpacing: '0.15em', color: 'var(--color-text-muted)',
+              }}>{h}</span>
+            ))}
+          </div>
+
+          {/* Rows */}
+          {loading ? (
+            <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--glass-border)', borderTopColor: 'var(--color-teal)', animation: 'spin 0.9s linear infinite', margin: '0 auto 1rem' }} />
+              Loading queue…
+            </div>
+          ) : jobs.length === 0 ? (
+            <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
+              <div style={{
+                width: 56, height: 56, borderRadius: '50%',
+                border: '1px solid var(--glass-border)',
+                background: 'var(--glass-fill)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 1.5rem',
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+              </div>
+              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.4rem', color: 'var(--color-text-primary)' }}>Queue is empty</h3>
+              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.825rem' }}>Upload a photo above to begin analysis.</p>
+            </div>
+          ) : (
+            jobs.map((job, i) => (
+              <div
+                key={job.job_id}
+                className={`table-row-haptic animate-fade-up delay-${Math.min(100 + i * 50, 600)}`}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '140px 1fr 110px 120px 90px',
+                  gap: '1rem',
+                  padding: '1.1rem 1.5rem',
+                  borderBottom: '1px solid var(--glass-border)',
+                  alignItems: 'center',
+                }}
+              >
+                {/* Job ID */}
+                <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                  {job.job_id.split('-')[0]}…
+                </span>
+
+                {/* Filename */}
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.35rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                    {job.filename}
+                  </div>
+                  {/* Score bar */}
+                  <div className="score-bar-track" style={{ width: '100%', maxWidth: 180 }}>
+                    <div className="score-bar-fill" style={{
+                      width: job.score !== null ? `${job.score}%` : '0%',
+                      background: barColor(job.score),
+                      opacity: job.score !== null ? 1 : 0.3,
+                    }} />
+                  </div>
+                </div>
+
+                {/* Score */}
+                <span className="mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: scoreColor(job.score) }}>
+                  {job.score !== null ? job.score.toFixed(1) : '—'}
+                </span>
+
+                {/* Status */}
+                <StatusBadge status={job.status} />
+
+                {/* Action */}
+                <div className="action-cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Link
+                    to={`/review/${job.job_id}`}
+                    className="btn btn-ghost"
+                    style={{ padding: '0.45rem 1rem', fontSize: '0.75rem' }}
+                  >
+                    Review
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </Link>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
+
+      {/* ── Footer stat line ── */}
+      {jobs.length > 0 && (
+        <div className="animate-fade-up delay-200" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 0 0', color: 'var(--color-text-muted)' }}>
+          <span className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.1em' }}>
+            {jobs.length} RECORD{jobs.length !== 1 ? 'S' : ''} IN QUEUE
+          </span>
+          <span className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.1em' }}>
+            {jobs.filter(j => j.status === 'PASSED').length} PASSED ·{' '}
+            {jobs.filter(j => j.status === 'FAILED').length} FAILED
+          </span>
+        </div>
+      )}
     </div>
   );
 };

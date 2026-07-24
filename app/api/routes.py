@@ -11,12 +11,12 @@ from app.models import ImageJob, JobStatus
 from app.schemas import UploadResponse, JobReport, AnalyticsResponse
 from sqlalchemy import func
 from collections import Counter
-from app.services.pipeline import run_validation
+from app.services.pipeline import run_validation, run_correction
 
 router = APIRouter(prefix="/api/v1")
 
 @router.post("/images/upload", response_model=UploadResponse)
-def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
     filename = file.filename or "unknown"
     ext = Path(filename).suffix.lower()
     
@@ -72,7 +72,7 @@ def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
     db.commit()
     db.refresh(job)
     
-    run_validation(job_id, db)
+    await run_validation(job_id, db)
     
     db.refresh(job)
     
@@ -81,6 +81,18 @@ def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
         status=job.status.value,
         message=f"Image processed. Check /api/v1/jobs/{job_id} for the full report."
     )
+
+@router.post("/jobs/{job_id}/correct", response_model=JobReport)
+async def correct_job(job_id: str, db: Session = Depends(get_db)):
+    """Triggered when the user consents to AI auto-correction."""
+    job = db.query(ImageJob).filter(ImageJob.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if not job.can_be_corrected:
+        raise HTTPException(status_code=400, detail="This job cannot be auto-corrected")
+    await run_correction(job_id, db)
+    db.refresh(job)
+    return job
 
 @router.get("/jobs/{job_id}", response_model=JobReport)
 def get_job(job_id: str, db: Session = Depends(get_db)):

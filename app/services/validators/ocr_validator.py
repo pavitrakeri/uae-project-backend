@@ -44,6 +44,13 @@ def check_ocr_readability(file_path: str) -> CheckResult:
             details={}
         )
 
+    # Scale down image for faster OCR processing (max 800px on longest side)
+    h, w = img.shape[:2]
+    max_dim = 800
+    if max(h, w) > max_dim:
+        scale = max_dim / max(h, w)
+        img = cv2.resize(img, (int(w * scale), int(h * scale)))
+
     # Convert to RGB as easyocr expects it
     rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     

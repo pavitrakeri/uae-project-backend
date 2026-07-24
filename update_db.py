@@ -14,7 +14,13 @@ def update_db():
         print("Added auto_corrected column.")
     except sqlite3.OperationalError:
         print("Column auto_corrected already exists.")
-        
+
+    try:
+        cursor.execute("ALTER TABLE image_jobs ADD COLUMN can_be_corrected BOOLEAN DEFAULT 0 NOT NULL")
+        print("Added can_be_corrected column.")
+    except sqlite3.OperationalError:
+        print("Column can_be_corrected already exists.")
+
     conn.commit()
     conn.close()
 

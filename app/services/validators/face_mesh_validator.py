@@ -28,6 +28,12 @@ RIGHT_EYE_BOTTOM = 374
 RIGHT_EYE_LEFT   = 362
 RIGHT_EYE_RIGHT  = 263
 
+# Inner lips landmarks for Mouth Aspect Ratio (MAR)
+MOUTH_TOP    = 13
+MOUTH_BOTTOM = 14
+MOUTH_LEFT   = 78
+MOUTH_RIGHT  = 308
+
 # Head pose reference landmarks
 NOSE_TIP    = 4
 CHIN        = 152
@@ -40,28 +46,30 @@ MODEL_URL  = "https://storage.googleapis.com/mediapipe-models/face_landmarker/fa
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "face_landmarker.task")
 
 
-def _download_model_if_needed():
+_face_landmarker = None
+
+def get_face_mesher():
+    global _face_landmarker
+    if _face_landmarker is not None:
+        return _face_landmarker
+        
     if not os.path.exists(MODEL_PATH):
-        import requests
-        print("Downloading MediaPipe face landmarker model (first run only)...")
+        print("Downloading MediaPipe face mesh model (first run only)...")
         r = requests.get(MODEL_URL)
         r.raise_for_status()
-        with open(MODEL_PATH, "wb") as f:
+        with open(MODEL_PATH, 'wb') as f:
             f.write(r.content)
-
-
-def _get_landmarker():
-    _download_model_if_needed()
+            
     base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
     options = vision.FaceLandmarkerOptions(
         base_options=base_options,
-        output_face_blendshapes=False,
+        output_face_blendshapes=True,
         output_facial_transformation_matrixes=True,
-        num_faces=1,
         min_face_detection_confidence=settings.FACE_MESH_CONFIDENCE,
-        min_face_presence_confidence=settings.FACE_MESH_CONFIDENCE,
+        min_tracking_confidence=settings.FACE_MESH_CONFIDENCE
     )
-    return vision.FaceLandmarker.create_from_options(options)
+    _face_landmarker = vision.FaceLandmarker.create_from_options(options)
+    return _face_landmarker
 
 
 def _eye_aspect_ratio(landmarks, top_idx, bottom_idx, left_idx, right_idx, img_w, img_h):
@@ -120,8 +128,8 @@ def check_face_mesh(file_path: str) -> CheckResult:
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
 
     try:
-        with _get_landmarker() as landmarker:
-            result = landmarker.detect(mp_image)
+        landmarker = get_face_mesher()
+        result = landmarker.detect(mp_image)
     except Exception as e:
         return CheckResult(
             check_name="face_mesh_check",
@@ -152,6 +160,11 @@ def check_face_mesh(file_path: str) -> CheckResult:
     avg_ear = (left_ear + right_ear) / 2.0
     eyes_open = avg_ear >= settings.EYE_OPEN_RATIO_MIN
 
+    # --- Mouth Openness ---
+    mar = _eye_aspect_ratio(landmarks, MOUTH_TOP, MOUTH_BOTTOM,
+                                  MOUTH_LEFT, MOUTH_RIGHT, img_w, img_h)
+    mouth_closed = mar <= settings.MOUTH_OPEN_RATIO_MAX
+
     # --- Head pose ---
     yaw_deg = roll_deg = 0.0
     head_straight = True
@@ -165,6 +178,10 @@ def check_face_mesh(file_path: str) -> CheckResult:
         issues.append(
             f"Eyes appear closed or squinting (EAR {avg_ear:.3f}, minimum {settings.EYE_OPEN_RATIO_MIN:.2f})"
         )
+    if not mouth_closed:
+        issues.append(
+            f"Mouth appears open (MAR {mar:.3f}, maximum {settings.MOUTH_OPEN_RATIO_MAX:.2f})"
+        )
     if not head_straight:
         if yaw_deg > settings.HEAD_YAW_MAX_DEG:
             issues.append(
@@ -175,19 +192,20 @@ def check_face_mesh(file_path: str) -> CheckResult:
                 f"Head is tilted (tilt {roll_deg:.1f}°, maximum {settings.HEAD_TILT_MAX_DEG:.0f}°)"
             )
 
-    passed = eyes_open and head_straight
+    passed = eyes_open and head_straight and mouth_closed
 
     if passed:
         score = 100.0
-        message = "Eyes open and head position is straight"
+        message = "Eyes open, mouth closed, and head position is straight"
     else:
         score = 40.0
-        if eyes_open:    score += 30.0
-        if head_straight: score += 30.0
+        if eyes_open:     score += 20.0
+        if mouth_closed:  score += 20.0
+        if head_straight: score += 20.0
         message = "; ".join(issues)
 
-    # Eyes closed = not reliably fixable; pose is fixable (ask user to retake)
-    fixable = head_straight or (not eyes_open and head_straight)
+    # Eyes closed or mouth open = not reliably fixable; pose is fixable (ask user to retake)
+    fixable = head_straight or (not eyes_open and head_straight) or (not mouth_closed and head_straight)
 
     return CheckResult(
         check_name="face_mesh_check",
@@ -200,6 +218,8 @@ def check_face_mesh(file_path: str) -> CheckResult:
             "right_ear": round(right_ear, 3),
             "avg_ear": round(avg_ear, 3),
             "eyes_open": bool(eyes_open),
+            "mar": round(mar, 3),
+            "mouth_closed": bool(mouth_closed),
             "yaw_deg": round(yaw_deg, 2),
             "roll_deg": round(roll_deg, 2),
             "head_straight": bool(head_straight)

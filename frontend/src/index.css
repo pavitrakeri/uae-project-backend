@@ -1,51 +1,167 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+/* ============================================================
+   DESIGN SYSTEM — ETHEREAL GLASS (Awwwards-Tier)
+   Vibe: Deep OLED Black + Teal Radial Mesh + Glass Cards
+   Layout: Asymmetric Bento + Editorial Split
+   ============================================================ */
 
 :root {
-  /* Design Tokens from SKILL.md (Soft Structuralism / Agency Tier) */
-  --color-bg-base: #FDFBF7; /* Warm cream/paper base */
-  --color-bg-card: #FFFFFF;
-  
-  --color-ink-navy: #09090b; /* Almost black */
-  --color-text-muted: #71717a;
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-soft: rgba(0, 0, 0, 0.04);
+  /* --- Core Palette --- */
+  --color-bg-void:       #030305;      /* OLED black base */
+  --color-bg-surface:    #0a0a0f;      /* Card resting surface */
+  --color-bg-elevated:   #111118;      /* Elevated card layer */
 
-  --color-verify-teal: #0F6B66;
-  --color-pass-green: #15803d;
-  --color-fail-crimson: #b91c1c;
-  --color-flag-amber: #b45309;
+  /* --- Glass System --- */
+  --glass-border:        rgba(255, 255, 255, 0.07);
+  --glass-border-bright: rgba(255, 255, 255, 0.13);
+  --glass-fill:          rgba(255, 255, 255, 0.03);
+  --glass-fill-hover:    rgba(255, 255, 255, 0.055);
+  --glass-inset:         inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
-  /* Typography */
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  /* --- Typography --- */
+  --color-text-primary:  #f0f0f5;
+  --color-text-secondary:#8888a0;
+  --color-text-muted:    #55556a;
 
-  /* Motion Physics (SKILL.md Section 5) */
-  --spring-easing: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-long: 700ms;
-  --duration-med: 400ms;
+  /* --- Brand & Semantic --- */
+  --color-teal:          #2dd4bf;      /* Primary accent */
+  --color-teal-dim:      #0f6b66;      /* Dimmed teal */
+  --color-teal-glow:     rgba(45, 212, 191, 0.18);
+  --color-green:         #22c55e;
+  --color-green-glow:    rgba(34, 197, 94, 0.15);
+  --color-red:           #ef4444;
+  --color-red-dim:       rgba(239, 68, 68, 0.12);
+  --color-amber:         #f59e0b;
+  --color-amber-dim:     rgba(245, 158, 11, 0.12);
+
+  /* --- Typography --- */
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* --- Motion Physics --- */
+  --ease-spring:  cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out:     cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-back: cubic-bezier(0.36, 0, 0.66, -0.56);
+  --dur-fast: 200ms;
+  --dur-med:  400ms;
+  --dur-slow: 700ms;
 }
 
-* {
+/* ============================================================
+   LIGHT MODE OVERRIDES
+   ============================================================ */
+[data-theme="light"] {
+  --color-bg-void:       #F8F8F4;
+  --color-bg-surface:    #FFFFFF;
+  --color-bg-elevated:   #F2F2EE;
+
+  --glass-border:        rgba(0, 0, 0, 0.08);
+  --glass-border-bright: rgba(0, 0, 0, 0.13);
+  --glass-fill:          rgba(0, 0, 0, 0.025);
+  --glass-fill-hover:    rgba(0, 0, 0, 0.045);
+  --glass-inset:         inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --color-text-primary:  #09090d;
+  --color-text-secondary:#52525e;
+  --color-text-muted:    #9595a5;
+
+  --color-teal:          #0d8a80;
+  --color-teal-dim:      #0f6b66;
+  --color-teal-glow:     rgba(13, 138, 128, 0.14);
+  --color-green:         #16a34a;
+  --color-green-glow:    rgba(22, 163, 74, 0.12);
+  --color-red:           #dc2626;
+  --color-red-dim:       rgba(220, 38, 38, 0.08);
+  --color-amber:         #d97706;
+  --color-amber-dim:     rgba(217, 119, 6, 0.08);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-body {
-  font-family: var(--font-sans);
-  background-color: var(--color-bg-base);
-  color: var(--color-ink-navy);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-attachment: fixed;
+html {
+  scroll-behavior: smooth;
+  transition: background-color 0.4s var(--ease-out), color 0.4s var(--ease-out);
 }
 
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-void);
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Global radial mesh gradient orbs — fixed, never repaint on scroll */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80vw 60vh at 15% 20%, rgba(45, 212, 191, 0.06) 0%, transparent 65%),
+    radial-gradient(ellipse 60vw 50vh at 85% 75%, rgba(99, 102, 241, 0.05) 0%, transparent 65%),
+    radial-gradient(ellipse 40vw 30vh at 50% 50%, rgba(45, 212, 191, 0.025) 0%, transparent 70%);
+  transition: opacity 0.4s var(--ease-out);
+}
+
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse 80vw 60vh at 15% 20%, rgba(13, 138, 128, 0.07) 0%, transparent 65%),
+    radial-gradient(ellipse 60vw 50vh at 85% 75%, rgba(99, 102, 241, 0.04) 0%, transparent 65%),
+    radial-gradient(ellipse 40vw 30vh at 50% 50%, rgba(13, 138, 128, 0.03) 0%, transparent 70%);
+}
+
+/* Film grain noise — fixed, GPU-composited */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+  transition: opacity 0.4s var(--ease-out);
+}
+
+[data-theme="light"] body::after {
+  opacity: 0.015;
+}
+
+body::after {  /* re-open for background-image */
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+#root {
+  position: relative;
+  z-index: 2;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
 h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
-  color: var(--color-ink-navy);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--color-text-primary);
 }
 
 .mono {
@@ -53,94 +169,253 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Layout utilities */
+/* Eyebrow pill badge */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 9999px;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+  color: var(--color-teal);
+  font-family: var(--font-mono);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-teal);
+  box-shadow: 0 0 6px var(--color-teal);
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
 .container {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 4rem 2rem; /* Macro-whitespace */
+  padding: 3rem 2rem;
+  position: relative;
+  z-index: 2;
 }
 
-/* Double-Bezel Architecture (SKILL.md Section 4) */
-.double-bezel {
-  background: var(--color-border-soft);
-  padding: 8px; /* Outer shell padding */
-  border-radius: 2rem; /* Exaggerated outer radius */
-  box-shadow: inset 0 1px 1px rgba(255,255,255,0.8), 0 0 0 1px var(--color-border);
-}
-
-.double-bezel-inner {
-  background-color: var(--color-bg-card);
-  border-radius: calc(2rem - 8px); /* Mathematically perfectly concentric */
-  padding: 2rem;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), inset 0 1px 1px rgba(255,255,255,1);
-  height: 100%;
-}
-
-/* Header (Fluid Island Nav style) */
+/* ============================================================
+   FLOATING ISLAND NAVBAR
+   ============================================================ */
 .app-header {
-  background-color: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: var(--color-ink-navy);
-  padding: 1rem 2rem;
-  margin: 1.5rem auto;
-  max-width: 1200px;
+  position: sticky;
+  top: 1.25rem;
+  z-index: 100;
+  max-width: 900px;
+  margin: 1.25rem auto 0;
+  padding: 0.75rem 0.75rem 0.75rem 1.5rem;
   border-radius: 9999px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.08), inset 0 1px 1px rgba(255,255,255,1);
-  border: 1px solid var(--color-border);
-  position: sticky;
-  top: 1.5rem;
-  z-index: 50;
+  gap: 2rem;
+
+  /* Glass effect — only on fixed/sticky, safe for GPU */
+  background: rgba(10, 10, 15, 0.75);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border-bright);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.03) inset,
+    0 20px 60px -20px rgba(0,0,0,0.8),
+    0 0 40px -10px rgba(45, 212, 191, 0.08);
+  transition: background 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
 }
 
-.app-header h1 {
-  font-size: 1rem;
-  font-weight: 700;
+[data-theme="light"] .app-header {
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.03) inset,
+    0 20px 60px -20px rgba(0,0,0,0.1),
+    0 0 40px -10px rgba(13, 138, 128, 0.08);
 }
 
 .app-header-brand {
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
 }
 
-/* Magnetic Button Physics (SKILL.md Section 5B) */
+.app-header-brand h1 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.app-header-brand span {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* Live system indicator */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-green);
+  box-shadow: 0 0 0 3px var(--color-green-glow);
+  animation: pulse-live 2.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 3px var(--color-green-glow); }
+  50%       { opacity: 0.7; transform: scale(0.85); box-shadow: 0 0 0 5px rgba(34,197,94,0.06); }
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px;
+  padding: 0.35rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: all var(--dur-med) var(--ease-out);
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: var(--color-text-primary);
+  background: var(--glass-fill-hover);
+  border-color: var(--glass-border);
+}
+
+.nav-link.active {
+  color: var(--color-bg-void);
+  background: var(--color-text-primary);
+  border-color: transparent;
+  box-shadow: 0 4px 14px -4px rgba(240,240,245,0.25);
+}
+
+/* ============================================================
+   DOUBLE-BEZEL GLASS CARD (Dark Edition)
+   ============================================================ */
+.double-bezel {
+  border-radius: 1.5rem;
+  padding: 1.5px;
+  background: linear-gradient(
+    145deg,
+    var(--glass-border-bright) 0%,
+    var(--glass-border) 50%,
+    rgba(255,255,255,0.03) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.025),
+    0 30px 60px -20px rgba(0,0,0,0.7);
+  transition: box-shadow var(--dur-med) var(--ease-out);
+}
+
+.double-bezel:hover {
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 40px 80px -20px rgba(0,0,0,0.8),
+    0 0 40px -15px rgba(45, 212, 191, 0.06);
+}
+
+.double-bezel-inner {
+  background: var(--color-bg-surface);
+  border-radius: calc(1.5rem - 1.5px);
+  padding: 2rem;
+  box-shadow: var(--glass-inset);
+  height: 100%;
+}
+
+/* Teal accent bezel variant */
+.double-bezel.accent {
+  background: linear-gradient(
+    145deg,
+    rgba(45, 212, 191, 0.3) 0%,
+    rgba(45, 212, 191, 0.08) 50%,
+    rgba(255,255,255,0.03) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(45,212,191,0.1),
+    0 30px 60px -20px rgba(0,0,0,0.7),
+    0 0 60px -20px rgba(45,212,191,0.12);
+}
+
+.double-bezel.accent .double-bezel-inner {
+  background: linear-gradient(145deg, rgba(45,212,191,0.06) 0%, var(--color-bg-surface) 60%);
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
+  gap: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  font-size: 0.825rem;
   font-weight: 600;
-  border-radius: 9999px; /* Pill */
+  font-family: var(--font-sans);
+  border-radius: 9999px;
   border: none;
   cursor: pointer;
-  transition: all var(--duration-med) var(--spring-easing);
+  transition: all var(--dur-med) var(--ease-out);
   position: relative;
   overflow: hidden;
+  text-decoration: none;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 
 .btn:active {
   transform: scale(0.97);
 }
 
+/* Primary — Teal */
 .btn-primary {
-  background-color: var(--color-verify-teal);
-  color: white;
-  padding-right: 0.5rem; /* Room for nested icon */
+  background: linear-gradient(135deg, var(--color-teal) 0%, #0f9488 100%);
+  color: #030305;
+  padding-right: 0.5rem;
+  box-shadow: 0 4px 20px -4px rgba(45,212,191,0.4);
 }
 
 .btn-primary:hover {
-  background-color: #0b4e4a;
-  box-shadow: 0 10px 20px -5px rgba(15, 107, 102, 0.3);
+  box-shadow: 0 8px 30px -6px rgba(45,212,191,0.55);
+  transform: translateY(-1px);
 }
 
-/* Nested Trailing Icon */
+.btn-primary:active {
+  transform: scale(0.97) translateY(0);
+}
+
+/* Nested trailing icon */
 .btn-icon-wrapper {
   display: inline-flex;
   align-items: center;
@@ -148,63 +423,102 @@ h1, h2, h3, h4, h5, h6 {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: rgba(255, 255, 255, 0.2);
-  margin-left: 0.75rem;
-  transition: transform var(--duration-med) var(--spring-easing);
+  background: rgba(3, 3, 5, 0.25);
+  margin-left: 0.5rem;
+  transition: transform var(--dur-med) var(--ease-spring);
+  flex-shrink: 0;
 }
 
 .btn-primary:hover .btn-icon-wrapper {
-  transform: scale(1.05) translateX(2px) translateY(-1px);
+  transform: scale(1.1) translateX(2px) translateY(-1px);
 }
 
-.btn-outline {
-  border: 1px solid var(--color-border);
-  background-color: transparent;
-  color: var(--color-ink-navy);
+/* Ghost */
+.btn-ghost {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  color: var(--color-text-secondary);
 }
 
-.btn-outline:hover {
-  background-color: rgba(0,0,0,0.02);
+.btn-ghost:hover {
+  background: var(--glass-fill-hover);
+  border-color: var(--glass-border-bright);
+  color: var(--color-text-primary);
 }
 
-/* Status Chips */
+/* Danger */
+.btn-danger {
+  background: var(--color-red-dim);
+  border: 1px solid rgba(239,68,68,0.2);
+  color: var(--color-red);
+}
+
+.btn-danger:hover {
+  background: rgba(239,68,68,0.2);
+  box-shadow: 0 4px 20px -6px rgba(239,68,68,0.3);
+}
+
+/* ============================================================
+   STATUS CHIPS
+   ============================================================ */
 .status-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.875rem;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
   border-radius: 9999px;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   font-family: var(--font-mono);
   border: 1px solid transparent;
 }
 
-.status-chip.pass {
-  background-color: rgba(21, 128, 61, 0.1);
-  color: var(--color-pass-green);
-  border-color: rgba(21, 128, 61, 0.2);
+.status-chip::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
+
+.status-chip.pass {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--color-green);
+  border-color: rgba(34, 197, 94, 0.2);
+}
+.status-chip.pass::before { background: var(--color-green); box-shadow: 0 0 6px var(--color-green); }
 
 .status-chip.fail {
-  background-color: rgba(185, 28, 28, 0.1);
-  color: var(--color-fail-crimson);
-  border-color: rgba(185, 28, 28, 0.2);
+  background: var(--color-red-dim);
+  color: var(--color-red);
+  border-color: rgba(239, 68, 68, 0.2);
 }
+.status-chip.fail::before { background: var(--color-red); }
 
 .status-chip.flag {
-  background-color: rgba(180, 83, 9, 0.1);
-  color: var(--color-flag-amber);
-  border-color: rgba(180, 83, 9, 0.2);
+  background: var(--color-amber-dim);
+  color: var(--color-amber);
+  border-color: rgba(245, 158, 11, 0.2);
 }
+.status-chip.flag::before { background: var(--color-amber); }
 
-/* Animations */
-@keyframes fadeUp {
+.status-chip.pending {
+  background: var(--glass-fill);
+  color: var(--color-text-muted);
+  border-color: var(--glass-border);
+}
+.status-chip.pending::before { background: var(--color-text-muted); }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(20px);
-    filter: blur(4px);
+    transform: translateY(24px);
+    filter: blur(6px);
   }
   to {
     opacity: 1;
@@ -213,21 +527,138 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scan-line {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
 .animate-fade-up {
-  animation: fadeUp var(--duration-long) var(--spring-easing) forwards;
+  animation: fade-up var(--dur-slow) var(--ease-out) both;
   opacity: 0;
 }
 
-/* Eyebrow Tag */
-.eyebrow {
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  background-color: var(--color-border-soft);
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  color: var(--color-text-muted);
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
+
+/* Staggered delays */
+.delay-50  { animation-delay:  50ms; }
+.delay-100 { animation-delay: 100ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-250 { animation-delay: 250ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+.delay-600 { animation-delay: 600ms; }
+
+/* ============================================================
+   MAGNETIC DROPZONE
+   ============================================================ */
+.magnetic-dropzone {
+  position: relative;
+  transition: all var(--dur-med) var(--ease-out);
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+.magnetic-dropzone-inner {
+  border: 1.5px dashed var(--glass-border-bright);
+  transition: all var(--dur-med) var(--ease-out);
+  background: var(--glass-fill);
+  height: 100%;
+  border-radius: calc(1.25rem - 1.5px);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shimmer scan on drag */
+.magnetic-dropzone-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(45,212,191,0.04) 50%, transparent 100%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.magnetic-dropzone.is-drag-active .magnetic-dropzone-inner {
+  border-color: var(--color-teal);
+  background: rgba(45, 212, 191, 0.04);
+  transform: scale(0.995);
+  box-shadow: 0 0 40px -10px var(--color-teal-glow);
+}
+
+.magnetic-dropzone.is-drag-active .magnetic-dropzone-inner::before {
+  animation: scan-line 1.2s var(--ease-out) infinite;
+}
+
+/* ============================================================
+   TABLE / LIST ROWS
+   ============================================================ */
+.table-row-haptic {
+  transition: background var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+  border-radius: 0.75rem;
+}
+
+.table-row-haptic:hover {
+  background: var(--glass-fill-hover);
+}
+
+.table-row-haptic .action-cell {
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+
+.table-row-haptic:hover .action-cell {
+  transform: translateX(-4px);
+}
+
+/* ============================================================
+   SCORE BAR
+   ============================================================ */
+.score-bar-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--glass-fill-hover);
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 1.2s var(--ease-spring);
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+
+/* ============================================================
+   MISC UTILITIES
+   ============================================================ */
+.divider {
+  height: 1px;
+  background: var(--glass-border);
+  margin: 1.5rem 0;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font-family: var(--font-sans); }

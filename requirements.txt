@@ -11,3 +11,4 @@ rembg[cpu]
 onnxruntime
 easyocr
 pymupdf
+openai

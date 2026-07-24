@@ -18,7 +18,13 @@ except ImportError:
 MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
 MODEL_PATH = os.path.join(os.path.dirname(__file__), 'blaze_face_short_range.tflite')
 
+_face_detector = None
+
 def get_face_detector():
+    global _face_detector
+    if _face_detector is not None:
+        return _face_detector
+        
     if not os.path.exists(MODEL_PATH):
         print("Downloading MediaPipe face detection model (first run only)...")
         r = requests.get(MODEL_URL)
@@ -31,7 +37,8 @@ def get_face_detector():
         base_options=base_options,
         min_detection_confidence=settings.FACE_DETECTION_CONFIDENCE
     )
-    return vision.FaceDetector.create_from_options(options)
+    _face_detector = vision.FaceDetector.create_from_options(options)
+    return _face_detector
 
 def check_face(file_path: str) -> CheckResult:
     if not MEDIAPIPE_AVAILABLE:
@@ -58,8 +65,8 @@ def check_face(file_path: str) -> CheckResult:
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
 
     try:
-        with get_face_detector() as detector:
-            detection_result = detector.detect(mp_image)
+        detector = get_face_detector()
+        detection_result = detector.detect(mp_image)
     except Exception as e:
         return CheckResult(
             check_name="face_check",

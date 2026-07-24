@@ -1,3 +1,4 @@
+import asyncio
 from sqlalchemy.orm import Session
 from app.models import ImageJob, JobStatus, get_utc_now
 from app.services.validators.format_validator import check_format
@@ -21,59 +22,137 @@ WEIGHTS = {
     "brightness_check": 0.10
 }
 
-def run_validation(job_id: str, db: Session):
+def run_local_checks(file_path: str) -> list:
+    """Run all mathematical validators sequentially in a single thread."""
+    return [
+        check_format(file_path),
+        check_resolution(file_path),
+        check_blur(file_path),
+        check_face(file_path),
+        check_face_mesh(file_path),
+        check_glasses(file_path),
+        check_background(file_path),
+        check_brightness(file_path),
+        check_ocr_readability(file_path)
+    ]
+
+async def run_checks_async(file_path: str) -> list:
+    """Run the network-bound AI Vision check concurrently with the CPU-bound mathematical checks."""
+    results = []
+    ai_task = None
+
+    try:
+        from app.services.validators.ai_vision_validator import check_ai_vision
+        # Run OpenAI network call in a separate thread
+        ai_task = asyncio.to_thread(check_ai_vision, file_path)
+    except Exception:
+        pass  # Silently skip if OpenAI is unavailable
+
+    # Run OpenCV/CPU checks in a separate thread so it doesn't block the async event loop
+    local_task = asyncio.to_thread(run_local_checks, file_path)
+
+    if ai_task:
+        # Wait for both to finish concurrently!
+        # The 5 second network wait is perfectly hidden behind the CPU processing time.
+        vision_result, local_results = await asyncio.gather(ai_task, local_task)
+        results.append(vision_result)
+        results.extend(local_results)
+    else:
+        local_results = await local_task
+        results.extend(local_results)
+
+    return results
+
+
+async def run_validation(job_id: str, db: Session):
+    """
+    Validates the image asynchronously and saves results to the DB.
+    """
     job = db.query(ImageJob).filter(ImageJob.id == job_id).first()
     if not job:
         return
-    
+
     job.status = JobStatus.VALIDATING
     db.commit()
-    
+
     try:
-        def run_checks(file_path):
-            return [
-                check_format(file_path),
-                check_resolution(file_path),
-                check_blur(file_path),
-                check_face(file_path),
-                check_face_mesh(file_path),
-                check_glasses(file_path),
-                check_background(file_path),
-                check_brightness(file_path),
-                check_ocr_readability(file_path)
-            ]
-            
-        results = run_checks(job.file_path)
+        results = await run_checks_async(job.file_path)
+        # Base score calculation from weighted checks
         score = round(sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results), 1)
-        issues = [r.message for r in results if not r.passed]
         
-        # Check if we should attempt auto-correction
-        failed_checks = [r.check_name for r in results if not r.passed]
-        all_fixable = all(r.fixable for r in results if not r.passed)
-        
-        if issues and all_fixable:
-            from app.services.auto_corrector import auto_correct_image
-            new_file_path = auto_correct_image(job.file_path, failed_checks)
-            
-            if new_file_path != job.file_path:
-                job.auto_corrected = True
-                job.corrected_file_path = new_file_path
+        # Penalize if any non-weighted check (like AI Vision or OCR) fails
+        for r in results:
+            if not r.passed and r.check_name not in WEIGHTS:
+                score -= 25.0
                 
-                # Re-run validation on the newly corrected image
-                results = run_checks(new_file_path)
-                score = round(sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results), 1)
-                issues = [r.message for r in results if not r.passed]
+        # Ensure score stays between 0 and 100
+        score = max(0.0, min(100.0, score))
         
+        issues = [r.message for r in results if not r.passed]
+
+        failed_checks = [r for r in results if not r.passed]
+        can_be_corrected = bool(failed_checks) and all(r.fixable for r in failed_checks)
+
         job.validation_results = [r.model_dump() for r in results]
         job.issues_detected = issues
         job.compliance_score = score
+        job.can_be_corrected = can_be_corrected
         job.status = JobStatus.PASSED if not issues else JobStatus.FAILED
         job.completed_at = get_utc_now()
-        
+
         db.commit()
-        
+
     except Exception as e:
         job.status = JobStatus.ERROR
         job.issues_detected = [f"Processing error: {str(e)}"]
         job.completed_at = get_utc_now()
+        db.commit()
+
+
+async def run_correction(job_id: str, db: Session):
+    """
+    Called after the user consents to correction.
+    Applies auto-corrector, re-validates concurrently, and saves updated results.
+    """
+    job = db.query(ImageJob).filter(ImageJob.id == job_id).first()
+    if not job:
+        return
+
+    try:
+        from app.services.auto_corrector import auto_correct_image
+        failed_check_names = [r["check_name"] for r in (job.validation_results or []) if not r["passed"]]
+        
+        # Run the CPU-heavy auto_correct in a thread
+        new_file_path = await asyncio.to_thread(auto_correct_image, job.file_path, failed_check_names)
+
+        if new_file_path != job.file_path:
+            job.auto_corrected = True
+            job.corrected_file_path = new_file_path
+
+            # Re-validate the corrected image asynchronously
+            results = await run_checks_async(new_file_path)
+            # Base score calculation from weighted checks
+            score = round(sum(WEIGHTS.get(r.check_name, 0.0) * r.score for r in results), 1)
+            
+            # Penalize if any non-weighted check (like AI Vision or OCR) fails
+            for r in results:
+                if not r.passed and r.check_name not in WEIGHTS:
+                    score -= 25.0
+                    
+            # Ensure score stays between 0 and 100
+            score = max(0.0, min(100.0, score))
+            
+            issues = [r.message for r in results if not r.passed]
+
+            job.validation_results = [r.model_dump() for r in results]
+            job.issues_detected = issues
+            job.compliance_score = score
+            job.can_be_corrected = False  # Already corrected
+            job.status = JobStatus.PASSED if not issues else JobStatus.FAILED
+            job.completed_at = get_utc_now()
+
+        db.commit()
+
+    except Exception as e:
+        job.issues_detected = (job.issues_detected or []) + [f"Correction error: {str(e)}"]
         db.commit()

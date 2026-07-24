@@ -65,21 +65,22 @@ def _get_eye_region_bbox(landmarks, eye_indices, img_w, img_h, padding: float = 
     return x1, y1, x2, y2
 
 
-def _eye_region_edge_ratio(gray_img, bbox):
-    """Return the fraction of pixels in the eye bbox that are strong edges (glasses frames)."""
+def _eye_region_metrics(gray_img, bbox):
+    """Return (edge_ratio, avg_brightness) for the eye region."""
     x1, y1, x2, y2 = bbox
     if x2 <= x1 or y2 <= y1:
-        return 0.0
+        return 0.0, 255.0
 
     region = gray_img[y1:y2, x1:x2]
     if region.size == 0:
-        return 0.0
+        return 0.0, 255.0
 
     edges = cv2.Canny(region,
                       threshold1=settings.GLASSES_EDGE_THRESHOLD,
                       threshold2=settings.GLASSES_EDGE_THRESHOLD * 3)
     edge_ratio = float(np.count_nonzero(edges)) / region.size
-    return edge_ratio
+    avg_brightness = float(np.mean(region))
+    return edge_ratio, avg_brightness
 
 
 def check_glasses(file_path: str) -> CheckResult:
@@ -136,11 +137,16 @@ def check_glasses(file_path: str) -> CheckResult:
     left_bbox  = _get_eye_region_bbox(landmarks, LEFT_EYE_LANDMARKS,  img_w, img_h)
     right_bbox = _get_eye_region_bbox(landmarks, RIGHT_EYE_LANDMARKS, img_w, img_h)
 
-    left_edge_ratio  = _eye_region_edge_ratio(gray, left_bbox)
-    right_edge_ratio = _eye_region_edge_ratio(gray, right_bbox)
-    avg_edge_ratio   = (left_edge_ratio + right_edge_ratio) / 2.0
+    left_edge_ratio, left_brightness = _eye_region_metrics(gray, left_bbox)
+    right_edge_ratio, right_brightness = _eye_region_metrics(gray, right_bbox)
+    
+    avg_edge_ratio = (left_edge_ratio + right_edge_ratio) / 2.0
+    avg_brightness = (left_brightness + right_brightness) / 2.0
 
-    glasses_detected = avg_edge_ratio > settings.GLASSES_EDGE_RATIO_MAX
+    heavy_frames = avg_edge_ratio > settings.GLASSES_EDGE_RATIO_MAX
+    dark_lenses = avg_brightness < settings.GLASSES_MIN_BRIGHTNESS
+    
+    glasses_detected = heavy_frames or dark_lenses
 
     if not glasses_detected:
         return CheckResult(
@@ -153,7 +159,11 @@ def check_glasses(file_path: str) -> CheckResult:
                 "left_eye_edge_ratio": round(left_edge_ratio, 3),
                 "right_eye_edge_ratio": round(right_edge_ratio, 3),
                 "avg_edge_ratio": round(avg_edge_ratio, 3),
-                "threshold": settings.GLASSES_EDGE_RATIO_MAX
+                "edge_threshold": settings.GLASSES_EDGE_RATIO_MAX,
+                "avg_brightness": round(avg_brightness, 1),
+                "brightness_threshold": settings.GLASSES_MIN_BRIGHTNESS,
+                "heavy_frames_detected": heavy_frames,
+                "dark_lenses_detected": dark_lenses
             }
         )
     else:
@@ -164,14 +174,18 @@ def check_glasses(file_path: str) -> CheckResult:
             # Glasses can be removed — user should retake the photo
             fixable=True,
             message=(
-                f"Glasses detected in eye region (edge ratio {avg_edge_ratio:.3f}, "
+                f"Heavy frames, tinted lenses, or glare detected (edge ratio {avg_edge_ratio:.3f}, "
                 f"maximum {settings.GLASSES_EDGE_RATIO_MAX:.2f}) — "
-                "UAE visa photos must not include glasses"
+                "glasses are only permitted if frames are thin and eyes are clearly visible"
             ),
             details={
                 "left_eye_edge_ratio": round(left_edge_ratio, 3),
                 "right_eye_edge_ratio": round(right_edge_ratio, 3),
                 "avg_edge_ratio": round(avg_edge_ratio, 3),
-                "threshold": settings.GLASSES_EDGE_RATIO_MAX
+                "edge_threshold": settings.GLASSES_EDGE_RATIO_MAX,
+                "avg_brightness": round(avg_brightness, 1),
+                "brightness_threshold": settings.GLASSES_MIN_BRIGHTNESS,
+                "heavy_frames_detected": heavy_frames,
+                "dark_lenses_detected": dark_lenses
             }
         )

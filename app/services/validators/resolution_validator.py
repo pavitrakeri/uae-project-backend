@@ -31,8 +31,10 @@ def check_resolution(file_path: str) -> CheckResult:
     passed = len(issues) == 0
     score = 100.0 if passed else 40.0
     
-    meets_min_dims = (width >= settings.MIN_WIDTH) and (height >= settings.MIN_HEIGHT)
-    fixable = passed or meets_min_dims
+    # We set fixable=True for all resolution/file size issues. 
+    # The auto-corrector uses high-quality Lanczos interpolation to upscale, and saves as a compressed JPEG. 
+    # If the upscaling makes the image too blurry, the blur_validator will catch it on the second pass anyway!
+    fixable = True
 
     message = "Resolution and file size OK" if passed else ". ".join(issues)
 

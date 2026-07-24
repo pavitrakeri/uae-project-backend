@@ -28,4 +28,5 @@ class ImageJob(Base):
     completed_at = Column(DateTime, nullable=True)
     corrected_file_path = Column(String, nullable=True)
     auto_corrected = Column(Boolean, default=False, nullable=False)
+    can_be_corrected = Column(Boolean, default=False, nullable=False)
 
