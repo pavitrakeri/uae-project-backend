@@ -9,6 +9,5 @@ Pillow
 mediapipe
 rembg[cpu]
 onnxruntime
-easyocr
 pymupdf
 openai
