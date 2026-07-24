@@ -38,12 +38,13 @@ const useCountUp = (target: number, duration = 1400, decimals = 0) => {
 /* Single stat card */
 const StatCard = ({
   label, value, unit = '', accent = false,
-  delay = 0, size = 'md',
+  delay = 0, size = 'md', decimals
 }: {
   label: string; value: number; unit?: string;
   accent?: boolean; delay?: number; size?: 'sm' | 'md' | 'lg';
+  decimals?: number;
 }) => {
-  const animatedVal = useCountUp(value, 1200, unit === '%' || unit === '' ? 1 : 0);
+  const animatedVal = useCountUp(value, 1200, decimals ?? (unit === '%' || unit === '' ? 1 : 0));
   const fontSize = size === 'lg' ? '5rem' : size === 'md' ? '3.5rem' : '2.25rem';
 
   return (
