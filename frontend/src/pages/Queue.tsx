@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE } from '../config';
+import { useAuth } from '../context/AuthContext';
 
 interface JobSummary {
   job_id: string;
@@ -47,9 +48,22 @@ const Queue = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate     = useNavigate();
 
+  const { token, logout } = useAuth();
+
   const fetchJobs = () => {
-    fetch(`${API_BASE}/api/v1/jobs`)
-      .then(r => r.json())
+    fetch(`${API_BASE}/api/v1/jobs`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+      .then(r => {
+        if (r.status === 401) {
+          logout();
+          throw new Error('Unauthorized');
+        }
+        if (!r.ok) throw new Error('Failed to fetch jobs');
+        return r.json();
+      })
       .then(d => { setJobs(d); setLoading(false); })
       .catch(() => setLoading(false));
   };
@@ -62,7 +76,13 @@ const Queue = () => {
     const fd = new FormData();
     fd.append('file', file);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/images/upload`, { method: 'POST', body: fd });
+      const res = await fetch(`${API_BASE}/api/v1/images/upload`, { 
+        method: 'POST', 
+        body: fd,
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (res.ok) {
         const data = await res.json();
         navigate(`/review/${data.job_id}`);

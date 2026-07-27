@@ -41,3 +41,17 @@ class AnalyticsResponse(BaseModel):
     average_compliance_score: float
     auto_correction_rate: float
     top_failure_reasons: List[TopIssue]
+
+# Authentication Schemas
+class UserCreate(BaseModel):
+    username: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    username: str
+    created_at: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str

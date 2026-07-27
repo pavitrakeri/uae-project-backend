@@ -11,3 +11,7 @@ mediapipe
 rembg[cpu]
 onnxruntime
 openai
+passlib[bcrypt]
+python-jose[cryptography]
+psycopg2-binary==2.9.9
+supabase

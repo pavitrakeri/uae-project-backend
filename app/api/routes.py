@@ -7,16 +7,17 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.config import settings
-from app.models import ImageJob, JobStatus
+from app.models import ImageJob, JobStatus, User
 from app.schemas import UploadResponse, JobReport, AnalyticsResponse
 from sqlalchemy import func
 from collections import Counter
 from app.services.pipeline import run_validation, run_correction
+from app.api.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1")
 
 @router.post("/images/upload", response_model=UploadResponse)
-async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     filename = file.filename or "unknown"
     ext = Path(filename).suffix.lower()
     
@@ -66,7 +67,8 @@ async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_d
         id=job_id,
         original_filename=filename,
         file_path=final_file_path,
-        status=JobStatus.UPLOADED
+        status=JobStatus.UPLOADED,
+        user_id=current_user.id
     )
     db.add(job)
     db.commit()
@@ -76,6 +78,13 @@ async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_d
     
     db.refresh(job)
     
+    from app.services.storage import upload_to_supabase
+    ext_save = Path(final_file_path).suffix
+    supabase_url = upload_to_supabase(final_file_path, f"{job_id}{ext_save}")
+    if supabase_url:
+        job.file_path = supabase_url
+        db.commit()
+    
     return UploadResponse(
         job_id=job.id,
         status=job.status.value,
@@ -83,9 +92,9 @@ async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_d
     )
 
 @router.post("/jobs/{job_id}/correct", response_model=JobReport)
-async def correct_job(job_id: str, db: Session = Depends(get_db)):
+async def correct_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Triggered when the user consents to AI auto-correction."""
-    job = db.query(ImageJob).filter(ImageJob.id == job_id).first()
+    job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     if not job.can_be_corrected:
@@ -94,16 +103,37 @@ async def correct_job(job_id: str, db: Session = Depends(get_db)):
     db.refresh(job)
     return job
 
+@router.post("/jobs/{job_id}/reject", response_model=JobReport)
+async def reject_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Triggered when the user rejects a job, automatically deleting the images from Supabase."""
+    job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+        
+    from app.services.storage import delete_from_supabase
+    
+    # Delete from Supabase if it's a URL
+    if job.file_path and job.file_path.startswith("http"):
+        delete_from_supabase(job.file_path)
+        
+    if job.corrected_file_path and job.corrected_file_path.startswith("http"):
+        delete_from_supabase(job.corrected_file_path)
+        
+    job.status = JobStatus.FAILED
+    db.commit()
+    db.refresh(job)
+    return job
+
 @router.get("/jobs/{job_id}", response_model=JobReport)
-def get_job(job_id: str, db: Session = Depends(get_db)):
-    job = db.query(ImageJob).filter(ImageJob.id == job_id).first()
+def get_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
 
 @router.get("/jobs")
-def list_jobs(db: Session = Depends(get_db)):
-    jobs = db.query(ImageJob).order_by(ImageJob.created_at.desc()).limit(50).all()
+def list_jobs(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    jobs = db.query(ImageJob).filter(ImageJob.user_id == current_user.id).order_by(ImageJob.created_at.desc()).limit(50).all()
     return [
         {
             "job_id": job.id,
@@ -115,24 +145,25 @@ def list_jobs(db: Session = Depends(get_db)):
     ]
 
 @router.get("/analytics", response_model=AnalyticsResponse)
-def get_analytics(db: Session = Depends(get_db)):
-    total = db.query(ImageJob).count()
+def get_analytics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    base_query = db.query(ImageJob).filter(ImageJob.user_id == current_user.id)
+    total = base_query.count()
     if total == 0:
         return AnalyticsResponse(
             total_submissions=0, pass_rate=0.0, average_compliance_score=0.0,
             auto_correction_rate=0.0, top_failure_reasons=[]
         )
     
-    passed_count = db.query(ImageJob).filter(ImageJob.status == JobStatus.PASSED).count()
+    passed_count = base_query.filter(ImageJob.status == JobStatus.PASSED).count()
     pass_rate = (passed_count / total) * 100
 
-    avg_score = db.query(func.avg(ImageJob.compliance_score)).scalar() or 0.0
+    avg_score = base_query.with_entities(func.avg(ImageJob.compliance_score)).scalar() or 0.0
     
-    auto_corrected_count = db.query(ImageJob).filter(ImageJob.auto_corrected == True).count()
+    auto_corrected_count = base_query.filter(ImageJob.auto_corrected == True).count()
     auto_correction_rate = (auto_corrected_count / passed_count) * 100 if passed_count > 0 else 0.0
 
     # Get failure reasons
-    failed_jobs = db.query(ImageJob).filter(ImageJob.status == JobStatus.FAILED).all()
+    failed_jobs = base_query.filter(ImageJob.status == JobStatus.FAILED).all()
     issues_counter = Counter()
     for job in failed_jobs:
         if job.issues_detected:

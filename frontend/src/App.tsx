@@ -1,8 +1,12 @@
-import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Queue from './pages/Queue';
 import ReviewDetail from './pages/ReviewDetail';
 import Dashboard from './pages/Dashboard';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { LogOut } from 'lucide-react';
 
 /* ── Sun icon ── */
 const SunIcon = () => (
@@ -28,14 +32,25 @@ const MoonIcon = () => (
   </svg>
 );
 
-function App() {
-  // Read persisted preference (default = dark)
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function MainApp() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('theme');
     return saved ? saved === 'dark' : true;
   });
 
-  // Apply theme to <html> data-theme attribute
+  const { isAuthenticated, logout, username } = useAuth();
+
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -66,22 +81,23 @@ function App() {
             {/* Right side: Nav + Theme toggle */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
 
-              {/* Nav Pills */}
-              <nav className="app-nav">
-                <NavLink
-                  to="/dashboard"
-                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                >
-                  Dashboard
-                </NavLink>
-                <NavLink
-                  to="/"
-                  end
-                  className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-                >
-                  Queue
-                </NavLink>
-              </nav>
+              {isAuthenticated && (
+                <nav className="app-nav">
+                  <NavLink
+                    to="/dashboard"
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                  >
+                    Dashboard
+                  </NavLink>
+                  <NavLink
+                    to="/"
+                    end
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                  >
+                    Queue
+                  </NavLink>
+                </nav>
+              )}
 
               {/* ── Theme toggle pill ── */}
               <button
@@ -127,6 +143,40 @@ function App() {
                 {isDark ? 'Light' : 'Dark'}
               </button>
 
+              {isAuthenticated && (
+                <button
+                  onClick={logout}
+                  title="Logout"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0.45rem 0.85rem',
+                    borderRadius: '9999px',
+                    border: '1px solid var(--glass-border-bright)',
+                    background: 'var(--glass-fill)',
+                    color: 'var(--color-red)',
+                    cursor: 'pointer',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    transition: 'all 0.3s var(--ease-out)',
+                    flexShrink: 0,
+                    gap: '0.3rem'
+                  }}
+                  onMouseEnter={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(239, 68, 68, 0.1)';
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(239, 68, 68, 0.2)';
+                  }}
+                  onMouseLeave={e => {
+                    (e.currentTarget as HTMLButtonElement).style.background = 'var(--glass-fill)';
+                    (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--glass-border-bright)';
+                  }}
+                >
+                  <LogOut size={14} />
+                  <span>Logout</span>
+                </button>
+              )}
+
             </div>
           </header>
         </div>
@@ -134,14 +184,25 @@ function App() {
         {/* ── Page Content ── */}
         <main className="container">
           <Routes>
-            <Route path="/"               element={<Queue />} />
-            <Route path="/dashboard"      element={<Dashboard />} />
-            <Route path="/review/:jobId"  element={<ReviewDetail />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            
+            <Route path="/" element={<ProtectedRoute><Queue /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/review/:jobId" element={<ProtectedRoute><ReviewDetail /></ProtectedRoute>} />
           </Routes>
         </main>
 
       </div>
     </Router>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <MainApp />
+    </AuthProvider>
   );
 }
 

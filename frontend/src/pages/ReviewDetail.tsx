@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { API_BASE } from '../config';
+import { useAuth } from '../context/AuthContext';
 
 interface CheckResult {
   check_name: string;
@@ -106,23 +107,35 @@ const ReviewDetail = () => {
   const [correcting, setCorrecting] = useState(false);
   const [correctionError, setCorrectionError] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<'APPROVED' | 'REJECTED' | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+
+  const { token } = useAuth();
 
   useEffect(() => {
     const fetchJob = () => {
-      fetch(`${API_BASE}/api/v1/jobs/${jobId}`)
+      fetch(`${API_BASE}/api/v1/jobs/${jobId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
         .then(r => r.json())
         .then(d => { setJob(d); setLoading(false); })
         .catch(() => setLoading(false));
     };
     fetchJob();
-  }, [jobId]);
+  }, [jobId, token]);
 
   const handleCorrect = async () => {
     if (!job) return;
     setCorrecting(true);
     setCorrectionError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/jobs/${job.job_id}/correct`, { method: 'POST' });
+      const res = await fetch(`${API_BASE}/api/v1/jobs/${job.job_id}/correct`, { 
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Correction failed'); }
       const updated = await res.json();
       setJob(updated);
@@ -137,8 +150,31 @@ const ReviewDetail = () => {
     }
   };
 
+  const handleReject = async () => {
+    if (!job) return;
+    setRejecting(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/jobs/${job.job_id}/reject`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setJob(updated);
+        setVerdict('REJECTED');
+      }
+    } catch {
+      // Failed to reject
+    } finally {
+      setRejecting(false);
+    }
+  };
+
   const getImageUrl = (path: string | null) => {
     if (!path) return null;
+    if (path.startsWith('http')) return path;
     const filename = path.replace(/\\/g, '/').split('/').pop();
     return `${API_BASE}/uploads/${filename}`;
   };
@@ -412,14 +448,19 @@ const ReviewDetail = () => {
               {!verdict ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <button
-                    onClick={() => setVerdict('REJECTED')}
+                    onClick={handleReject}
+                    disabled={rejecting}
                     className="btn btn-danger"
                     style={{ justifyContent: 'center', gap: '0.5rem' }}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                    Reject
+                    {rejecting ? (
+                      <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', animation: 'spin 0.8s linear infinite' }} />
+                    ) : (
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                    )}
+                    {rejecting ? 'Rejecting...' : 'Reject'}
                   </button>
                   <button
                     onClick={() => setVerdict('APPROVED')}

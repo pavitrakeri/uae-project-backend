@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     # Optional OpenAI Integration
     OPENAI_API_KEY: str = ""  # Set in .env to enable GPT-4o Vision pre-check
 
+    # Supabase Storage Integration
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()

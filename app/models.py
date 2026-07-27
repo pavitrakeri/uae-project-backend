@@ -29,4 +29,12 @@ class ImageJob(Base):
     corrected_file_path = Column(String, nullable=True)
     auto_corrected = Column(Boolean, default=False, nullable=False)
     can_be_corrected = Column(Boolean, default=False, nullable=False)
+    user_id = Column(String, nullable=True) # nullable for backwards compatibility with existing jobs
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, index=True, default=lambda: str(uuid.uuid4()))
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    created_at = Column(DateTime, default=get_utc_now, nullable=False)

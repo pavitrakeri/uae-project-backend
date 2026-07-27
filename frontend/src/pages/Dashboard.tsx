@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { API_BASE } from '../config';
+import { useAuth } from '../context/AuthContext';
 
 interface TopIssue {
   issue: string;
@@ -103,12 +104,25 @@ const Dashboard = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const { token, logout } = useAuth();
+
   useEffect(() => {
-    fetch(`${API_BASE}/api/v1/analytics`)
-      .then(r => r.json())
+    fetch(`${API_BASE}/api/v1/analytics`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+      .then(r => {
+        if (r.status === 401) {
+          logout();
+          throw new Error('Unauthorized');
+        }
+        if (!r.ok) throw new Error('Failed to fetch analytics');
+        return r.json();
+      })
       .then(d => { setData(d); setLoading(false); })
       .catch(() => setLoading(false));
-  }, []);
+  }, [token]);
 
   if (loading || !data) {
     return (
