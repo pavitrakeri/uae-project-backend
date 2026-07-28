@@ -21,9 +21,10 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",      # local Vite dev server
         "http://localhost:3000",      # alternative local port
-        "https://*.vercel.app",       # Vercel preview deployments
-        "*",                          # allow all for now
+        "https://uae-visa-validator.vercel.app", # Vercel production domain
+        "https://uae-visa-validator-damewan-barehs-projects.vercel.app", # Vercel aliased domain
     ],
+    allow_origin_regex="https://.*\\.vercel\\.app",  # regex match for all Vercel preview & production deployments
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
