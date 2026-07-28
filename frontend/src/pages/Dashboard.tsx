@@ -151,15 +151,12 @@ const Dashboard = () => {
       </div>
 
       {/* ── Asymmetric Bento Grid ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '1.25rem' }}>
+      <div className="bento-grid">
 
         {/* ── Approval Rate — hero card (col 1-8, row 1) ── */}
-        <div
-          className="double-bezel accent animate-fade-up delay-50"
-          style={{ gridColumn: 'span 8' }}
-        >
+        <div className="double-bezel accent animate-fade-up delay-50 bento-8">
           <div className="double-bezel-inner" style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2rem',
             background: 'linear-gradient(145deg, rgba(45,212,191,0.07) 0%, var(--color-bg-surface) 70%)',
             padding: '2.5rem',
           }}>
@@ -171,7 +168,7 @@ const Dashboard = () => {
                 Percentage of submissions that passed all 9 strict AI compliance layers without intervention.
               </p>
               {/* Mini bar */}
-              <div style={{ marginTop: '1.5rem', width: 220 }}>
+              <div style={{ marginTop: '1.5rem', width: 220, maxWidth: '100%' }}>
                 <div className="score-bar-track" style={{ height: 4 }}>
                   <div className="score-bar-fill" style={{
                     width: `${data.pass_rate}%`,
@@ -180,32 +177,29 @@ const Dashboard = () => {
                 </div>
               </div>
             </div>
-            <div className="mono" style={{ fontSize: 'clamp(4rem, 8vw, 7rem)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, color: 'var(--color-teal)', flexShrink: 0 }}>
+            <div className="mono" style={{ fontSize: 'clamp(3.5rem, 8vw, 7rem)', fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1, color: 'var(--color-teal)', flexShrink: 0 }}>
               {data.pass_rate.toFixed(1)}<span style={{ fontSize: '40%', opacity: 0.5 }}>%</span>
             </div>
           </div>
         </div>
 
         {/* ── Total Submissions (col 9-12, row 1) ── */}
-        <div style={{ gridColumn: 'span 4' }}>
+        <div className="bento-4">
           <StatCard label="Total Volume" value={data.total_submissions} unit="" delay={100} />
         </div>
 
         {/* ── Avg Compliance Score (col 1-4, row 2) ── */}
-        <div style={{ gridColumn: 'span 4' }}>
+        <div className="bento-4">
           <StatCard label="Avg. Score" value={data.average_compliance_score} unit="%" delay={150} decimals={1} />
         </div>
 
         {/* ── Auto-Correction Rate (col 5-8, row 2) ── */}
-        <div style={{ gridColumn: 'span 4' }}>
+        <div className="bento-4">
           <StatCard label="AI Fix Rate" value={data.auto_correction_rate} unit="%" delay={200} />
         </div>
 
         {/* ── Top failure reasons (col 9-12, rows 2-3 = tall) ── */}
-        <div
-          className="double-bezel animate-fade-up delay-100"
-          style={{ gridColumn: 'span 4', gridRow: 'span 2' }}
-        >
+        <div className="double-bezel animate-fade-up delay-100 bento-4 bento-row-2">
           <div className="double-bezel-inner" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div>
               <span className="mono" style={{ fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.15em', color: 'var(--color-red)' }}>
@@ -233,10 +227,7 @@ const Dashboard = () => {
         </div>
 
         {/* ── System status strip (col 1-8, row 3) ── */}
-        <div
-          className="double-bezel animate-fade-up delay-250"
-          style={{ gridColumn: 'span 8' }}
-        >
+        <div className="double-bezel animate-fade-up delay-250 bento-8">
           <div className="double-bezel-inner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1.5rem', padding: '1.5rem 2rem' }}>
             {[
               { label: 'GPT-4o Vision', status: 'Online' },

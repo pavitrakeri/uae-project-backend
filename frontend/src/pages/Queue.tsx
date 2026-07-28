@@ -214,110 +214,113 @@ const Queue = () => {
       {/* ── Job list ── */}
       <div className="double-bezel animate-fade-up delay-150">
         <div className="double-bezel-inner" style={{ padding: 0, overflow: 'hidden' }}>
-
-          {/* Table header */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: '140px 1fr 110px 120px 90px',
-            gap: '1rem',
-            padding: '1rem 1.5rem',
-            borderBottom: '1px solid var(--glass-border)',
-            background: 'var(--glass-fill)',
-          }}>
-            {['Job ID', 'Filename', 'Score', 'Status', ''].map(h => (
-              <span key={h} className="mono" style={{
-                fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase',
-                letterSpacing: '0.15em', color: 'var(--color-text-muted)',
-              }}>{h}</span>
-            ))}
-          </div>
-
-          {/* Rows */}
-          {loading ? (
-            <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-              <div style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--glass-border)', borderTopColor: 'var(--color-teal)', animation: 'spin 0.9s linear infinite', margin: '0 auto 1rem' }} />
-              Loading queue…
-            </div>
-          ) : jobs.length === 0 ? (
-            <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
+          <div className="queue-table-container">
+            <div className="queue-table-inner">
+              {/* Table header */}
               <div style={{
-                width: 56, height: 56, borderRadius: '50%',
-                border: '1px solid var(--glass-border)',
+                display: 'grid',
+                gridTemplateColumns: '140px 1fr 110px 120px 90px',
+                gap: '1rem',
+                padding: '1rem 1.5rem',
+                borderBottom: '1px solid var(--glass-border)',
                 background: 'var(--glass-fill)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 1.5rem',
               }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                </svg>
+                {['Job ID', 'Filename', 'Score', 'Status', ''].map(h => (
+                  <span key={h} className="mono" style={{
+                    fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase',
+                    letterSpacing: '0.15em', color: 'var(--color-text-muted)',
+                  }}>{h}</span>
+                ))}
               </div>
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '0.4rem', color: 'var(--color-text-primary)' }}>Queue is empty</h3>
-              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.825rem' }}>Upload a photo above to begin analysis.</p>
-            </div>
-          ) : (
-            jobs.map((job, i) => (
-              <div
-                key={job.job_id}
-                className={`table-row-haptic animate-fade-up delay-${Math.min(100 + i * 50, 600)}`}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '140px 1fr 110px 120px 90px',
-                  gap: '1rem',
-                  padding: '1.1rem 1.5rem',
-                  borderBottom: '1px solid var(--glass-border)',
-                  alignItems: 'center',
-                }}
-              >
-                {/* Job ID */}
-                <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                  {job.job_id.split('-')[0]}…
-                </span>
 
-                {/* Filename */}
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.35rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
-                    {job.filename}
-                  </div>
-                  {/* Score bar */}
-                  <div className="score-bar-track" style={{ width: '100%', maxWidth: 180 }}>
-                    <div className="score-bar-fill" style={{
-                      width: job.score !== null ? `${job.score}%` : '0%',
-                      background: barColor(job.score),
-                      opacity: job.score !== null ? 1 : 0.3,
-                    }} />
-                  </div>
+              {/* Rows */}
+              {loading ? (
+                <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--glass-border)', borderTopColor: 'var(--color-teal)', animation: 'spin 0.9s linear infinite', margin: '0 auto 1rem' }} />
+                  Loading queue…
                 </div>
-
-                {/* Score */}
-                <span className="mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: scoreColor(job.score) }}>
-                  {job.score !== null ? job.score.toFixed(1) : '—'}
-                </span>
-
-                {/* Status */}
-                <StatusBadge status={job.status} />
-
-                {/* Action */}
-                <div className="action-cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Link
-                    to={`/review/${job.job_id}`}
-                    className="btn btn-ghost"
-                    style={{ padding: '0.45rem 1rem', fontSize: '0.75rem' }}
-                  >
-                    Review
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              ) : jobs.length === 0 ? (
+                <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
+                  <div style={{
+                    width: 56, height: 56, borderRadius: '50%',
+                    border: '1px solid var(--glass-border)',
+                    background: 'var(--glass-fill)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    margin: '0 auto 1.5rem',
+                  }}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                     </svg>
-                  </Link>
+                  </div>
+                  <h3 style={{ fontSize: '1.1rem', marginBottom: '0.4rem', color: 'var(--color-text-primary)' }}>Queue is empty</h3>
+                  <p style={{ color: 'var(--color-text-muted)', fontSize: '0.825rem' }}>Upload a photo above to begin analysis.</p>
                 </div>
-              </div>
-            ))
-          )}
+              ) : (
+                jobs.map((job, i) => (
+                  <div
+                    key={job.job_id}
+                    className={`table-row-haptic animate-fade-up delay-${Math.min(100 + i * 50, 600)}`}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '140px 1fr 110px 120px 90px',
+                      gap: '1rem',
+                      padding: '1.1rem 1.5rem',
+                      borderBottom: '1px solid var(--glass-border)',
+                      alignItems: 'center',
+                    }}
+                  >
+                    {/* Job ID */}
+                    <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                      {job.job_id.split('-')[0]}…
+                    </span>
+
+                    {/* Filename */}
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.35rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+                        {job.filename}
+                      </div>
+                      {/* Score bar */}
+                      <div className="score-bar-track" style={{ width: '100%', maxWidth: 180 }}>
+                        <div className="score-bar-fill" style={{
+                          width: job.score !== null ? `${job.score}%` : '0%',
+                          background: barColor(job.score),
+                          opacity: job.score !== null ? 1 : 0.3,
+                        }} />
+                      </div>
+                    </div>
+
+                    {/* Score */}
+                    <span className="mono" style={{ fontSize: '1.1rem', fontWeight: 700, color: scoreColor(job.score) }}>
+                      {job.score !== null ? job.score.toFixed(1) : '—'}
+                    </span>
+
+                    {/* Status */}
+                    <StatusBadge status={job.status} />
+
+                    {/* Action */}
+                    <div className="action-cell" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <Link
+                        to={`/review/${job.job_id}`}
+                        className="btn btn-ghost"
+                        style={{ padding: '0.45rem 1rem', fontSize: '0.75rem' }}
+                      >
+                        Review
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                        </svg>
+                      </Link>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* ── Footer stat line ── */}
       {jobs.length > 0 && (
-        <div className="animate-fade-up delay-200" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 0 0', color: 'var(--color-text-muted)' }}>
+        <div className="animate-fade-up delay-200" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 0 0', color: 'var(--color-text-muted)' }}>
           <span className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.1em' }}>
             {jobs.length} RECORD{jobs.length !== 1 ? 'S' : ''} IN QUEUE
           </span>

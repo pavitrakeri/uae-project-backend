@@ -662,3 +662,140 @@ h1, h2, h3, h4, h5, h6 {
 
 a { color: inherit; text-decoration: none; }
 button { font-family: var(--font-sans); }
+
+/* ============================================================
+   AGENCY INPUTS (Login & Register)
+   ============================================================ */
+.agency-input {
+  width: 100%;
+  padding: 0.85rem 1rem 0.85rem 2.8rem;
+  background: var(--color-bg-void);
+  border: 1px solid var(--glass-border-bright);
+  border-radius: 0.85rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  outline: none;
+  transition: all var(--dur-med) var(--ease-out);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.4) inset;
+}
+
+.agency-input:focus {
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 3px var(--color-teal-glow), 0 2px 8px -2px rgba(0, 0, 0, 0.4) inset;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+[data-theme="light"] .agency-input:focus {
+  background: #FFFFFF;
+}
+
+/* ============================================================
+   RESPONSIVE LAYOUT SYSTEM (Awwwards-Tier Mobile Collapse)
+   ============================================================ */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1.25rem;
+}
+
+.bento-8 { grid-column: span 8; }
+.bento-4 { grid-column: span 4; }
+.bento-row-2 { grid-row: span 2; }
+
+.split-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.review-images-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.review-images-grid.single {
+  grid-template-columns: 1fr;
+}
+
+.queue-table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.queue-table-inner {
+  min-width: 680px;
+  width: 100%;
+}
+
+.header-brand-sub {
+  display: block;
+}
+
+/* ── Tablet & Laptop (< 1024px) ── */
+@media (max-width: 1024px) {
+  .container {
+    padding: 2rem 1.5rem;
+  }
+  .bento-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .bento-8, .bento-4 {
+    grid-column: span 1;
+  }
+  .bento-row-2 {
+    grid-row: span 1;
+  }
+  .split-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-header {
+    max-width: 100%;
+    margin: 1rem auto 0;
+  }
+}
+
+/* ── Mobile Phone (< 768px) ── */
+@media (max-width: 768px) {
+  .container {
+    padding: 1.5rem 1rem;
+  }
+  .app-header {
+    top: 0.75rem;
+    padding: 0.6rem 0.6rem 0.6rem 1rem;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    border-radius: 1.5rem;
+  }
+  .header-brand-sub {
+    display: none;
+  }
+  .hide-mobile {
+    display: none !important;
+  }
+  .app-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    margin-top: 0.25rem;
+  }
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    padding: 0.45rem 0.75rem;
+  }
+  .double-bezel-inner {
+    padding: 1.35rem !important;
+  }
+  .review-images-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .magnetic-dropzone-inner {
+    padding: 2.5rem 1.25rem !important;
+  }
+}

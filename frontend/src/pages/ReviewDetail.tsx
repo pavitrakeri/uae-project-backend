@@ -323,7 +323,7 @@ const ReviewDetail = () => {
       )}
 
       {/* ── Main split layout ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="split-grid">
 
         {/* ════ LEFT — Image Panel ════ */}
         <div className="double-bezel animate-fade-up delay-100">
@@ -334,11 +334,7 @@ const ReviewDetail = () => {
             </h2>
 
             {/* Images */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: job.auto_corrected && correctedUrl ? '1fr 1fr' : '1fr',
-              gap: '1rem', marginBottom: '1.5rem',
-            }}>
+            <div className={`review-images-grid${job.auto_corrected && correctedUrl ? '' : ' single'}`}>
               {/* Original */}
               <div>
                 <p className="mono" style={{ fontSize: '0.6rem', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--color-text-muted)', marginBottom: '0.75rem', fontWeight: 600 }}>

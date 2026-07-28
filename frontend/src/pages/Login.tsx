@@ -43,72 +43,72 @@ export default function Login() {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '80vh' }}>
-      <div className="card" style={{ maxWidth: '400px', width: '100%', padding: '2rem' }}>
-        <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', fontFamily: 'var(--font-sans)', fontWeight: 600 }}>Access Terminal</h2>
-        
-        {error && (
-          <div style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--color-red)', padding: '0.75rem', borderRadius: '8px', marginBottom: '1rem', fontSize: '0.85rem', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Operator ID</label>
-            <div style={{ position: 'relative' }}>
-              <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-secondary)' }} />
-              <input 
-                type="text" 
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                style={{ 
-                  width: '100%', 
-                  padding: '0.75rem 1rem 0.75rem 2.5rem', 
-                  background: 'var(--app-bg)', 
-                  border: '1px solid var(--glass-border)', 
-                  borderRadius: '8px',
-                  color: 'var(--color-text-primary)'
-                }} 
-              />
-            </div>
-          </div>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '75vh', padding: '1rem 0' }}>
+      <div className="double-bezel animate-fade-up" style={{ width: 'min(420px, 100%)' }}>
+        <div className="double-bezel-inner" style={{ padding: '2.5rem 2rem' }}>
+          <div className="eyebrow" style={{ justifyContent: 'center', marginBottom: '0.5rem' }}>Security Portal</div>
+          <h2 style={{ textAlign: 'center', marginBottom: '2rem', fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
+            Access <span style={{ color: 'var(--color-teal)' }}>Terminal</span>
+          </h2>
           
-          <div>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>Passcode</label>
-            <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-secondary)' }} />
-              <input 
-                type="password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                style={{ 
-                  width: '100%', 
-                  padding: '0.75rem 1rem 0.75rem 2.5rem', 
-                  background: 'var(--app-bg)', 
-                  border: '1px solid var(--glass-border)', 
-                  borderRadius: '8px',
-                  color: 'var(--color-text-primary)'
-                }} 
-              />
+          {error && (
+            <div className="animate-fade-up" style={{ background: 'var(--color-red-dim)', color: 'var(--color-red)', padding: '0.75rem 1rem', borderRadius: '0.75rem', marginBottom: '1.25rem', fontSize: '0.825rem', fontWeight: 600, border: '1px solid rgba(239, 68, 68, 0.25)' }}>
+              {error}
             </div>
-          </div>
+          )}
 
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="btn btn-primary"
-            style={{ marginTop: '1rem', width: '100%', justifyContent: 'center' }}
-          >
-            {loading ? 'Authenticating...' : 'Authenticate'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div>
+              <label className="mono" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--color-text-secondary)', fontWeight: 600 }}>Operator ID</label>
+              <div style={{ position: 'relative' }}>
+                <User size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
+                <input 
+                  type="text" 
+                  className="agency-input"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter operator ID..."
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label className="mono" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'var(--color-text-secondary)', fontWeight: 600 }}>Passcode</label>
+              <div style={{ position: 'relative' }}>
+                <Lock size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
+                <input 
+                  type="password"
+                  className="agency-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter passcode..."
+                  required
+                />
+              </div>
+            </div>
 
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
-          Don't have an access code? <Link to="/register" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>Register</Link>
-        </p>
+            <button 
+              type="submit" 
+              disabled={loading}
+              className="btn btn-primary"
+              style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center', padding: '0.85rem' }}
+            >
+              {loading ? (
+                <>
+                  <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid rgba(3,3,5,0.3)', borderTopColor: '#030305', animation: 'spin 0.8s linear infinite' }} />
+                  Authenticating...
+                </>
+              ) : 'Authenticate'}
+            </button>
+          </form>
+
+          <div className="divider" />
+
+          <p style={{ textAlign: 'center', fontSize: '0.825rem', color: 'var(--color-text-muted)' }}>
+            No security clearance yet? <Link to="/register" style={{ color: 'var(--color-teal)', fontWeight: 600, transition: 'opacity 0.2s' }}>Request Clearance</Link>
+          </p>
+        </div>
       </div>
     </div>
   );

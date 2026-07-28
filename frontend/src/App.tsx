@@ -74,7 +74,7 @@ function MainApp() {
               <div className="live-dot" title="System Online" />
               <div className="app-header-brand">
                 <h1>Visa Validation Terminal</h1>
-                <span>UAE Border Control · AI Compliance System</span>
+                <span className="header-brand-sub">UAE Border Control · AI Compliance System</span>
               </div>
             </div>
 
@@ -140,7 +140,7 @@ function MainApp() {
                 }}>
                   {isDark ? <SunIcon /> : <MoonIcon />}
                 </span>
-                {isDark ? 'Light' : 'Dark'}
+                <span className="hide-mobile">{isDark ? 'Light' : 'Dark'}</span>
               </button>
 
               {isAuthenticated && (
@@ -173,7 +173,7 @@ function MainApp() {
                   }}
                 >
                   <LogOut size={14} />
-                  <span>Logout</span>
+                  <span className="hide-mobile">Logout</span>
                 </button>
               )}
 
