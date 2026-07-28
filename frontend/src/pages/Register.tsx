@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { API_BASE } from '../config';
-import { UserPlus, User, Lock } from 'lucide-react';
+import { User, Lock } from 'lucide-react';
 
 export default function Register() {
   const [username, setUsername] = useState('');

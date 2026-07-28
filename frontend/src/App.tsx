@@ -49,7 +49,7 @@ function MainApp() {
     return saved ? saved === 'dark' : true;
   });
 
-  const { isAuthenticated, logout, username } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     const root = document.documentElement;
