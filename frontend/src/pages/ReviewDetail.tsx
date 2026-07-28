@@ -109,7 +109,7 @@ const ReviewDetail = () => {
   const [verdict, setVerdict] = useState<'APPROVED' | 'REJECTED' | null>(null);
   const [rejecting, setRejecting] = useState(false);
 
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
 
   useEffect(() => {
     const fetchJob = () => {
@@ -118,12 +118,19 @@ const ReviewDetail = () => {
           'Authorization': `Bearer ${token}`
         }
       })
-        .then(r => r.json())
+        .then(r => {
+          if (r.status === 401) {
+            logout();
+            throw new Error('Unauthorized');
+          }
+          if (!r.ok) throw new Error('Failed to fetch job');
+          return r.json();
+        })
         .then(d => { setJob(d); setLoading(false); })
         .catch(() => setLoading(false));
     };
     fetchJob();
-  }, [jobId, token]);
+  }, [jobId, token, logout]);
 
   const handleCorrect = async () => {
     if (!job) return;
@@ -397,7 +404,7 @@ const ReviewDetail = () => {
 
               {/* Check rows */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                {job.validation_results?.map((res, i) => (
+                {(Array.isArray(job.validation_results) ? job.validation_results : []).map((res, i) => (
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: '28px 1fr auto', gap: '0.75rem', alignItems: 'flex-start' }}>
 
                     {/* Status icon */}

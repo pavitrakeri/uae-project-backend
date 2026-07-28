@@ -135,7 +135,8 @@ const Dashboard = () => {
     );
   }
 
-  const counts = data.top_failure_reasons?.map(r => r.count) || [];
+  const reasons = Array.isArray(data.top_failure_reasons) ? data.top_failure_reasons : [];
+  const counts = reasons.map(r => r.count);
   const maxCount = Math.max(1, ...counts);
 
   return (
@@ -213,12 +214,12 @@ const Dashboard = () => {
             <div className="divider" style={{ margin: 0 }} />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', flex: 1 }}>
-              {data.top_failure_reasons.length === 0 ? (
+              {reasons.length === 0 ? (
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '0.825rem', textAlign: 'center', paddingTop: '2rem' }}>
                   No failure data yet
                 </p>
               ) : (
-                data.top_failure_reasons.map((item, i) => (
+                reasons.map((item, i) => (
                   <BarRow key={i} label={item.issue} count={item.count} max={maxCount} idx={i} />
                 ))
               )}

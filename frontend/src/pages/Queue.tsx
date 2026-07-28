@@ -64,8 +64,8 @@ const Queue = () => {
         if (!r.ok) throw new Error('Failed to fetch jobs');
         return r.json();
       })
-      .then(d => { setJobs(d); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(d => { setJobs(Array.isArray(d) ? d : []); setLoading(false); })
+      .catch(() => { setJobs([]); setLoading(false); });
   };
 
   useEffect(() => { fetchJobs(); }, []);
@@ -102,6 +102,8 @@ const Queue = () => {
     const f = e.target.files?.[0];
     if (f) processFile(f);
   };
+
+  const jobsList = Array.isArray(jobs) ? jobs : [];
 
   return (
     <div style={{ paddingTop: 0 }}>
@@ -239,7 +241,7 @@ const Queue = () => {
                   <div style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--glass-border)', borderTopColor: 'var(--color-teal)', animation: 'spin 0.9s linear infinite', margin: '0 auto 1rem' }} />
                   Loading queue…
                 </div>
-              ) : jobs.length === 0 ? (
+              ) : jobsList.length === 0 ? (
                 <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
                   <div style={{
                     width: 56, height: 56, borderRadius: '50%',
@@ -256,7 +258,7 @@ const Queue = () => {
                   <p style={{ color: 'var(--color-text-muted)', fontSize: '0.825rem' }}>Upload a photo above to begin analysis.</p>
                 </div>
               ) : (
-                jobs.map((job, i) => (
+                jobsList.map((job, i) => (
                   <div
                     key={job.job_id}
                     className={`table-row-haptic animate-fade-up delay-${Math.min(100 + i * 50, 600)}`}
@@ -319,14 +321,14 @@ const Queue = () => {
       </div>
 
       {/* ── Footer stat line ── */}
-      {jobs.length > 0 && (
+      {jobsList.length > 0 && (
         <div className="animate-fade-up delay-200" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 0 0', color: 'var(--color-text-muted)' }}>
           <span className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.1em' }}>
-            {jobs.length} RECORD{jobs.length !== 1 ? 'S' : ''} IN QUEUE
+            {jobsList.length} RECORD{jobsList.length !== 1 ? 'S' : ''} IN QUEUE
           </span>
           <span className="mono" style={{ fontSize: '0.7rem', letterSpacing: '0.1em' }}>
-            {jobs.filter(j => j.status === 'PASSED').length} PASSED ·{' '}
-            {jobs.filter(j => j.status === 'FAILED').length} FAILED
+            {jobsList.filter(j => j.status === 'PASSED').length} PASSED ·{' '}
+            {jobsList.filter(j => j.status === 'FAILED').length} FAILED
           </span>
         </div>
       )}
