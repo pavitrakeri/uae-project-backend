@@ -30,6 +30,8 @@ class ImageJob(Base):
     auto_corrected = Column(Boolean, default=False, nullable=False)
     can_be_corrected = Column(Boolean, default=False, nullable=False)
     user_id = Column(String, nullable=True) # nullable for backwards compatibility with existing jobs
+    webhook_url = Column(String, nullable=True)
+    extracted_data = Column(JSON, nullable=True)
 
 class User(Base):
     __tablename__ = "users"

@@ -2,7 +2,8 @@ import os
 import shutil
 import uuid
 from pathlib import Path
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from typing import Optional
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,8 +17,16 @@ from app.api.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1")
 
-@router.post("/images/upload", response_model=UploadResponse)
-async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+@router.post("/images/upload", response_model=UploadResponse, tags=["Images"],
+    summary="Upload & Validate a Visa Photo",
+    response_description="Job ID and initial status. Poll GET /jobs/{job_id} for the full report."
+)
+async def upload_image(
+    file: UploadFile = File(...), 
+    webhook_url: Optional[str] = Form(None),
+    db: Session = Depends(get_db), 
+    current_user: User = Depends(get_current_user)
+):
     filename = file.filename or "unknown"
     ext = Path(filename).suffix.lower()
     
@@ -68,7 +77,8 @@ async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_d
         original_filename=filename,
         file_path=final_file_path,
         status=JobStatus.UPLOADED,
-        user_id=current_user.id
+        user_id=current_user.id,
+        webhook_url=webhook_url
     )
     db.add(job)
     db.commit()
@@ -91,7 +101,10 @@ async def upload_image(file: UploadFile = File(...), db: Session = Depends(get_d
         message=f"Image processed. Check /api/v1/jobs/{job_id} for the full report."
     )
 
-@router.post("/jobs/{job_id}/correct", response_model=JobReport)
+@router.post("/jobs/{job_id}/correct", response_model=JobReport, tags=["Jobs"],
+    summary="Trigger AI Auto-Correction",
+    response_description="The updated job report after AI correction is applied."
+)
 async def correct_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Triggered when the user consents to AI auto-correction."""
     job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
@@ -103,7 +116,10 @@ async def correct_job(job_id: str, db: Session = Depends(get_db), current_user: 
     db.refresh(job)
     return job
 
-@router.post("/jobs/{job_id}/reject", response_model=JobReport)
+@router.post("/jobs/{job_id}/reject", response_model=JobReport, tags=["Jobs"],
+    summary="Reject a Job & Delete Images",
+    response_description="The updated job with FAILED status. Images are deleted from storage."
+)
 async def reject_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Triggered when the user rejects a job, automatically deleting the images from Supabase."""
     job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
@@ -124,14 +140,20 @@ async def reject_job(job_id: str, db: Session = Depends(get_db), current_user: U
     db.refresh(job)
     return job
 
-@router.get("/jobs/{job_id}", response_model=JobReport)
+@router.get("/jobs/{job_id}", response_model=JobReport, tags=["Jobs"],
+    summary="Get Full Job Report",
+    response_description="Complete validation report including all check results and extracted data."
+)
 def get_job(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     job = db.query(ImageJob).filter(ImageJob.id == job_id, ImageJob.user_id == current_user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     return job
 
-@router.get("/jobs")
+@router.get("/jobs", tags=["Jobs"],
+    summary="List All Jobs",
+    response_description="Paginated list of your submission history."
+)
 def list_jobs(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     jobs = db.query(ImageJob).filter(ImageJob.user_id == current_user.id).order_by(ImageJob.created_at.desc()).limit(50).all()
     return [
@@ -144,7 +166,10 @@ def list_jobs(db: Session = Depends(get_db), current_user: User = Depends(get_cu
         for job in jobs
     ]
 
-@router.get("/analytics", response_model=AnalyticsResponse)
+@router.get("/analytics", response_model=AnalyticsResponse, tags=["Analytics"],
+    summary="Get Aggregate Analytics",
+    response_description="Overall stats: pass rate, average score, top failure reasons."
+)
 def get_analytics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     base_query = db.query(ImageJob).filter(ImageJob.user_id == current_user.id)
     total = base_query.count()

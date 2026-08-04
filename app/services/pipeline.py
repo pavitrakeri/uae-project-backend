@@ -1,4 +1,8 @@
 import asyncio
+import httpx
+import hmac
+import hashlib
+import json as _json
 from sqlalchemy.orm import Session
 from app.models import ImageJob, JobStatus, get_utc_now
 from app.services.validators.format_validator import check_format
@@ -10,6 +14,7 @@ from app.services.validators.brightness_validator import check_brightness
 from app.services.validators.face_mesh_validator import check_face_mesh
 from app.services.validators.glasses_validator import check_glasses
 from app.services.validators.ocr_validator import check_ocr_readability
+from app.services.validators.passport_extractor import extract_passport_data
 
 from app.schemas import CheckResult
 
@@ -51,6 +56,50 @@ def run_local_checks(file_path: str) -> list:
         _safe_run(check_brightness,       file_path),
         _safe_run(check_ocr_readability,  file_path),
     ]
+
+async def _send_webhook(job: ImageJob):
+    """Asynchronously send the job report to the requested webhook URL.
+    
+    - Signs the payload with HMAC-SHA256 if WEBHOOK_SECRET is configured.
+    - Retries up to 5 times with exponential backoff on failure.
+    """
+    if not job.webhook_url:
+        return
+
+    from app.schemas import JobReport
+    report = JobReport.model_validate(job)
+    payload = report.model_dump(mode='json')
+    payload_bytes = _json.dumps(payload, separators=(',', ':')).encode('utf-8')
+
+    headers = {"Content-Type": "application/json"}
+    if settings.WEBHOOK_SECRET:
+        sig = hmac.new(
+            settings.WEBHOOK_SECRET.encode('utf-8'),
+            payload_bytes,
+            hashlib.sha256
+        ).hexdigest()
+        headers["X-Signature-256"] = f"sha256={sig}"
+
+    max_retries = 5
+    for attempt in range(max_retries):
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    job.webhook_url,
+                    content=payload_bytes,
+                    headers=headers,
+                    timeout=10.0
+                )
+                response.raise_for_status()
+            print(f"Webhook delivered for job {job.id} on attempt {attempt + 1}")
+            return
+        except Exception as e:
+            wait = 2 ** attempt  # 1s, 2s, 4s, 8s, 16s
+            print(f"Webhook attempt {attempt + 1}/{max_retries} failed for job {job.id}: {e}. Retrying in {wait}s...")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(wait)
+
+    print(f"Webhook delivery exhausted all {max_retries} retries for job {job.id}.")
 
 
 async def run_checks_async(file_path: str) -> list:
@@ -118,6 +167,18 @@ async def run_validation(job_id: str, db: Session):
         job.completed_at = get_utc_now()
 
         db.commit()
+
+        # Extract Passport Data (MRZ, etc.)
+        try:
+            job.extracted_data = await asyncio.to_thread(extract_passport_data, job.file_path)
+            db.commit()
+        except Exception as e:
+            print(f"Passport extraction failed: {e}")
+
+        # Dispatch Webhook
+        if job.webhook_url:
+            print(f"[Webhook] Dispatching to: {job.webhook_url}")
+            await _send_webhook(job)
 
     except Exception as e:
         job.status = JobStatus.ERROR

@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_BASE } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +8,14 @@ interface JobSummary {
   filename: string;
   status: string;
   score: number | null;
+}
+
+interface BatchResult {
+  filename: string;
+  job_id: string | null;
+  status: string;
+  score?: number | null;
+  error?: string;
 }
 
 // Score color helper
@@ -45,12 +53,14 @@ const Queue = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragActive, setIsDragActive] = useState(false);
+  const [webhookUrl, setWebhookUrl]     = useState('');
+  const [batchResults, setBatchResults] = useState<BatchResult[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate     = useNavigate();
 
   const { token, logout } = useAuth();
 
-  const fetchJobs = () => {
+  const fetchJobs = useCallback(() => {
     fetch(`${API_BASE}/api/v1/jobs`, {
       headers: {
         'Authorization': `Bearer ${token}`
@@ -66,41 +76,63 @@ const Queue = () => {
       })
       .then(d => { setJobs(Array.isArray(d) ? d : []); setLoading(false); })
       .catch(() => { setJobs([]); setLoading(false); });
-  };
+  }, [token, logout]);
 
-  useEffect(() => { fetchJobs(); }, []);
+  useEffect(() => { fetchJobs(); }, [fetchJobs]);
 
-  const processFile = async (file: File) => {
-    setIsUploading(true);
+  const processFiles = useCallback(async (files: File[]) => {
+    if (files.length === 0) return;
     setUploadError(null);
-    const fd = new FormData();
-    fd.append('file', file);
-    try {
-      const res = await fetch(`${API_BASE}/api/v1/images/upload`, { 
-        method: 'POST', 
-        body: fd,
-        headers: {
-          'Authorization': `Bearer ${token}`
+    setBatchResults(null);
+
+    // Single file — navigate directly to review page
+    if (files.length === 1) {
+      setIsUploading(true);
+      const fd = new FormData();
+      fd.append('file', files[0]);
+      if (webhookUrl.trim()) fd.append('webhook_url', webhookUrl.trim());
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/images/upload`, {
+          method: 'POST', body: fd,
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          navigate(`/review/${data.job_id}`);
+        } else {
+          const err = await res.json();
+          setUploadError(err.detail || 'Upload failed');
         }
+      } catch { setUploadError('Network error — check your connection.'); }
+      finally { setIsUploading(false); if (fileInputRef.current) fileInputRef.current.value = ''; }
+      return;
+    }
+
+    // Multiple files — batch upload
+    setIsUploading(true);
+    const fd = new FormData();
+    files.forEach(f => fd.append('files', f));
+    if (webhookUrl.trim()) fd.append('webhook_url', webhookUrl.trim());
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/images/batch-upload`, {
+        method: 'POST', body: fd,
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        navigate(`/review/${data.job_id}`);
+        setBatchResults(data.results);
+        fetchJobs();
       } else {
         const err = await res.json();
-        setUploadError(err.detail || 'Upload failed');
+        setUploadError(err.detail || 'Batch upload failed');
       }
-    } catch {
-      setUploadError('Network error — check your connection.');
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
+    } catch { setUploadError('Network error — check your connection.'); }
+    finally { setIsUploading(false); if (fileInputRef.current) fileInputRef.current.value = ''; }
+  }, [webhookUrl, token, navigate, fetchJobs]);
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) processFile(f);
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) processFiles(files);
   };
 
   const jobsList = Array.isArray(jobs) ? jobs : [];
@@ -161,7 +193,7 @@ const Queue = () => {
         onClick={() => fileInputRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setIsDragActive(true); }}
         onDragLeave={e => { e.preventDefault(); setIsDragActive(false); }}
-        onDrop={e => { e.preventDefault(); setIsDragActive(false); const f = e.dataTransfer.files?.[0]; if (f) processFile(f); }}
+        onDrop={e => { e.preventDefault(); setIsDragActive(false); const files = Array.from(e.dataTransfer.files); if (files.length > 0) processFiles(files); }}
       >
         <div className="double-bezel-inner magnetic-dropzone-inner"
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 2rem', textAlign: 'center', gap: '1.25rem' }}
@@ -189,10 +221,10 @@ const Queue = () => {
 
           <div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.4rem', color: isDragActive ? 'var(--color-teal)' : 'var(--color-text-primary)', transition: 'color 0.3s' }}>
-              {isDragActive ? 'Release to analyse' : 'Drop photo here or click to browse'}
+              {isDragActive ? 'Release to analyse' : 'Drop photos here or click to browse'}
             </h3>
             <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', lineHeight: 1.6 }}>
-              JPG · PNG · Max 10 MB per file
+              JPG · PNG · Single or multiple files (up to 10)
             </p>
           </div>
 
@@ -211,7 +243,75 @@ const Queue = () => {
         </div>
       </div>
 
-      <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png" style={{ display: 'none' }} onChange={onFileChange} />
+      {/* ── Webhook Input ── */}
+      <div className="animate-fade-up delay-150" style={{ marginBottom: '2.5rem', display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: '100%', maxWidth: '440px' }}>
+          <label className="mono" style={{ display: 'block', fontSize: '0.65rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: '0.6rem', paddingLeft: '0.5rem' }}>
+            Webhook URL (Optional)
+          </label>
+          <div style={{
+            position: 'relative',
+            background: 'var(--glass-fill)',
+            border: '1px solid var(--glass-border)',
+            borderRadius: '1rem',
+            overflow: 'hidden',
+            transition: 'border-color 0.3s'
+          }}>
+            <input
+              type="url"
+              placeholder="https://webhook.site/..."
+              value={webhookUrl}
+              onChange={e => setWebhookUrl(e.target.value)}
+              style={{
+                width: '100%',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--color-text-primary)',
+                padding: '0.9rem 1.25rem',
+                fontSize: '0.85rem',
+                outline: 'none',
+                fontFamily: 'var(--font-mono)'
+              }}
+            />
+          </div>
+          <p style={{ marginTop: '0.5rem', fontSize: '0.7rem', color: 'var(--color-text-secondary)', paddingLeft: '0.5rem' }}>
+            We will POST the JSON extraction results here when finished.
+          </p>
+        </div>
+      </div>
+
+      <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png" multiple style={{ display: 'none' }} onChange={onFileChange} />
+
+      {/* ── Batch Results Summary ── */}
+      {batchResults && (
+        <div className="double-bezel animate-fade-up" style={{ marginBottom: '2.5rem' }}>
+          <div className="double-bezel-inner" style={{ padding: '1.5rem 2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <div>
+                <div className="mono" style={{ fontSize: '0.6rem', color: 'var(--color-teal)', textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: '0.35rem' }}>Batch Complete</div>
+                <h3 style={{ fontSize: '1.1rem' }}>Results — {batchResults.length} files processed</h3>
+              </div>
+              <button onClick={() => setBatchResults(null)} className="btn btn-ghost" style={{ fontSize: '0.72rem', padding: '0.4rem 1rem' }}>Dismiss</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {batchResults.map((r, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '1rem', alignItems: 'center', padding: '0.75rem 1rem', borderRadius: '0.65rem', background: 'var(--glass-fill)', border: '1px solid var(--glass-border)' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.filename}</span>
+                  {r.score != null && (
+                    <span className="mono" style={{ fontSize: '0.9rem', fontWeight: 700, color: r.score >= 85 ? 'var(--color-green)' : r.score >= 60 ? 'var(--color-amber)' : 'var(--color-red)' }}>
+                      {r.score.toFixed(1)}
+                    </span>
+                  )}
+                  {r.job_id
+                    ? <Link to={`/review/${r.job_id}`} className="btn btn-ghost" style={{ padding: '0.3rem 0.8rem', fontSize: '0.7rem', whiteSpace: 'nowrap' }}>Review →</Link>
+                    : <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--color-red)' }}>{r.error || 'Error'}</span>
+                  }
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Job list ── */}
       <div className="double-bezel animate-fade-up delay-150">

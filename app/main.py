@@ -13,9 +13,32 @@ import traceback
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title=settings.APP_NAME,
-    description="AI-Powered UAE Visa Image Validation & Auto-Correction System",
-    version="0.1.0"
+    title="Click2Secure — Visa Image Validator",
+    description=(
+        "## AI-Powered ICAO Compliance Engine\n\n"
+        "Automates UAE visa photo validation using a 9-layer AI pipeline — "
+        "covering face detection, background analysis, ICAO standards, and GPT-4o Vision.\n\n"
+        "### Key Features\n"
+        "- **Photo Validation** — 9 strict ICAO compliance checks\n"
+        "- **Passport OCR** — English & Arabic data extraction via GPT-4o\n"
+        "- **Webhook Delivery** — Signed (HMAC-SHA256) results pushed to your CRM\n"
+        "- **Auto-Correction** — AI automatically fixes fixable issues\n"
+        "- **Batch Upload** — Process multiple documents concurrently"
+    ),
+    version="1.0.0",
+    contact={
+        "name": "Click2Secure Support",
+        "email": "support@click2secure.com",
+    },
+    license_info={
+        "name": "Proprietary",
+    },
+    openapi_tags=[
+        {"name": "Images",    "description": "Upload and process visa photos."},
+        {"name": "Jobs",      "description": "Retrieve and manage validation jobs."},
+        {"name": "Analytics", "description": "Aggregate statistics across all submissions."},
+        {"name": "Auth",      "description": "User registration and login."},
+    ]
 )
 
 app.add_middleware(
@@ -49,8 +72,11 @@ async def global_exception_handler(request: Request, exc: Exception):
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
+from app.api.batch_routes import router as batch_router
+
 app.include_router(auth_router)
 app.include_router(router)
+app.include_router(batch_router)
 
 @app.get("/health")
 def health_check():

@@ -25,6 +25,7 @@ interface JobReport {
   corrected_file_path: string | null;
   auto_corrected: boolean;
   can_be_corrected: boolean;
+  extracted_data?: Record<string, any> | null;
 }
 
 /* Friendly check names */
@@ -441,6 +442,44 @@ const ReviewDetail = () => {
               </div>
             </div>
           </div>
+
+          {/* Extracted Data */}
+          {job.extracted_data && job.extracted_data.mrz_found && (
+            <div className="double-bezel animate-fade-up delay-175">
+              <div className="double-bezel-inner" style={{ padding: '1.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+                  <div>
+                    <div className="eyebrow" style={{ marginBottom: '0.5rem', color: 'var(--color-teal)' }}>OCR Parsing</div>
+                    <h3 style={{ fontSize: '1.15rem' }}>Extracted Data</h3>
+                  </div>
+                  <div style={{ padding: '0.35rem 0.6rem', background: 'rgba(45,212,191,0.1)', borderRadius: '0.5rem', border: '1px solid rgba(45,212,191,0.2)' }}>
+                    <span className="mono" style={{ fontSize: '0.65rem', color: 'var(--color-teal)', fontWeight: 600 }}>
+                      {job.extracted_data.method === 'openai' ? 'GPT-4o Vision' : 'EasyOCR'}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  {[
+                    { label: 'Name', value: job.extracted_data.name },
+                    job.extracted_data.arabic_name ? { label: 'Arabic Name', value: job.extracted_data.arabic_name } : null,
+                    { label: 'Passport No.', value: job.extracted_data.passport_number },
+                    { label: 'Nationality', value: job.extracted_data.nationality },
+                    { label: 'Date of Birth', value: job.extracted_data.dob },
+                  ].filter((f): f is {label: string, value: any} => f !== null).map((field, i) => (
+                    <div key={i} style={{ background: 'var(--glass-fill)', padding: '0.85rem 1rem', borderRadius: '0.75rem', border: '1px solid var(--glass-border)' }}>
+                      <div className="mono" style={{ fontSize: '0.6rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.4rem' }}>
+                        {field.label}
+                      </div>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 600, color: field.value ? 'var(--color-text-primary)' : 'var(--color-text-muted)' }}>
+                        {field.value || 'Not found'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Final Authorization */}
           <div className="double-bezel animate-fade-up delay-200">

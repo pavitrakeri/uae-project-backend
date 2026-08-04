@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
 
+    # Webhook Security — used to sign outgoing payloads with HMAC-SHA256
+    WEBHOOK_SECRET: str = ""  # Set in .env to enable payload signing
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 settings = Settings()

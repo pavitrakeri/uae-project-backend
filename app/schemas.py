@@ -28,6 +28,8 @@ class JobReport(BaseModel):
     corrected_file_path: Optional[str] = None
     auto_corrected: bool = False
     can_be_corrected: bool = False
+    webhook_url: Optional[str] = None
+    extracted_data: Optional[Dict[str, Any]] = None
 
     model_config = ConfigDict(from_attributes=True)
 
