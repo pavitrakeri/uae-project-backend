@@ -4,13 +4,7 @@ import numpy as np
 
 os.environ['GLOG_minloglevel'] = '2'
 
-try:
-    import mediapipe as mp
-    from mediapipe.tasks import python
-    from mediapipe.tasks.python import vision
-    MEDIAPIPE_AVAILABLE = True
-except ImportError:
-    MEDIAPIPE_AVAILABLE = False
+# We lazy-load mediapipe inside the landmarker initialization to save memory on startup.
 
 from app.schemas import CheckResult
 from app.config import settings
@@ -36,6 +30,13 @@ def _download_model_if_needed():
 
 
 def _get_landmarker():
+    try:
+        import requests
+        from mediapipe.tasks import python
+        from mediapipe.tasks.python import vision
+    except ImportError:
+        return None
+        
     _download_model_if_needed()
     base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
     options = vision.FaceLandmarkerOptions(
@@ -84,15 +85,9 @@ def _eye_region_metrics(gray_img, bbox):
 
 
 def check_glasses(file_path: str) -> CheckResult:
-    if not MEDIAPIPE_AVAILABLE:
-        return CheckResult(
-            check_name="glasses_check",
-            passed=True,
-            score=100.0,
-            fixable=False,
-            message="Glasses check skipped (AI model not available on this deployment tier)",
-            details={"skipped": True}
-        )
+    # _get_landmarker returns None if mediapipe is not installed
+    # but we wait until we actually need it inside the try block below to get the object,
+    # so we just skip the MEDIAPIPE_AVAILABLE check here and handle it gracefully below.
     img = cv2.imread(file_path)
     if img is None:
         return CheckResult(
@@ -105,11 +100,23 @@ def check_glasses(file_path: str) -> CheckResult:
         )
 
     try:
+        import mediapipe as mp
+        landmarker = _get_landmarker()
+        if landmarker is None:
+            return CheckResult(
+                check_name="glasses_check",
+                passed=True,
+                score=100.0,
+                fixable=False,
+                message="Glasses check skipped (AI model not available on this deployment tier)",
+                details={"skipped": True}
+            )
+            
         img_h, img_w = img.shape[:2]
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-        with _get_landmarker() as landmarker:
+        with landmarker:
             result = landmarker.detect(mp_image)
     except Exception as e:
         return CheckResult(

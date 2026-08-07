@@ -6,14 +6,7 @@ from app.config import settings
 # Suppress MediaPipe logs
 os.environ['GLOG_minloglevel'] = '2'
 
-try:
-    import requests
-    import mediapipe as mp
-    from mediapipe.tasks import python
-    from mediapipe.tasks.python import vision
-    MEDIAPIPE_AVAILABLE = True
-except ImportError:
-    MEDIAPIPE_AVAILABLE = False
+# We lazy-load mediapipe inside the detector initialization to save memory on startup.
 
 MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
 MODEL_PATH = os.path.join(os.path.dirname(__file__), 'blaze_face_short_range.tflite')
@@ -24,6 +17,13 @@ def get_face_detector():
     global _face_detector
     if _face_detector is not None:
         return _face_detector
+        
+    try:
+        import requests
+        from mediapipe.tasks import python
+        from mediapipe.tasks.python import vision
+    except ImportError:
+        return None
         
     if not os.path.exists(MODEL_PATH):
         print("Downloading MediaPipe face detection model (first run only)...")
@@ -41,7 +41,8 @@ def get_face_detector():
     return _face_detector
 
 def check_face(file_path: str) -> CheckResult:
-    if not MEDIAPIPE_AVAILABLE:
+    detector = get_face_detector()
+    if detector is None:
         return CheckResult(
             check_name="face_check",
             passed=True,
@@ -62,9 +63,9 @@ def check_face(file_path: str) -> CheckResult:
         )
 
     try:
+        import mediapipe as mp
         rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-        detector = get_face_detector()
         detection_result = detector.detect(mp_image)
     except Exception as e:
         return CheckResult(

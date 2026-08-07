@@ -5,13 +5,7 @@ import numpy as np
 
 os.environ['GLOG_minloglevel'] = '2'
 
-try:
-    import mediapipe as mp
-    from mediapipe.tasks import python
-    from mediapipe.tasks.python import vision
-    MEDIAPIPE_AVAILABLE = True
-except ImportError:
-    MEDIAPIPE_AVAILABLE = False
+# We lazy-load mediapipe inside the mesher initialization to save memory on startup.
 
 from app.schemas import CheckResult
 from app.config import settings
@@ -52,6 +46,13 @@ def get_face_mesher():
     global _face_landmarker
     if _face_landmarker is not None:
         return _face_landmarker
+        
+    try:
+        import requests
+        from mediapipe.tasks import python
+        from mediapipe.tasks.python import vision
+    except ImportError:
+        return None
         
     if not os.path.exists(MODEL_PATH):
         print("Downloading MediaPipe face mesh model (first run only)...")
@@ -103,7 +104,8 @@ def _extract_head_angles(transformation_matrix):
 
 
 def check_face_mesh(file_path: str) -> CheckResult:
-    if not MEDIAPIPE_AVAILABLE:
+    landmarker = get_face_mesher()
+    if landmarker is None:
         return CheckResult(
             check_name="face_mesh_check",
             passed=True,
@@ -124,10 +126,10 @@ def check_face_mesh(file_path: str) -> CheckResult:
         )
 
     try:
+        import mediapipe as mp
         img_h, img_w = img.shape[:2]
         rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_img)
-        landmarker = get_face_mesher()
         result = landmarker.detect(mp_image)
     except Exception as e:
         return CheckResult(
