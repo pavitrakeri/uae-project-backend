@@ -17,29 +17,38 @@ def check_background(file_path: str) -> CheckResult:
         )
 
     img_h, img_w = img.shape[:2]
-    margin_y = int(img_h * settings.BG_SAMPLE_MARGIN)
-    margin_x = int(img_w * settings.BG_SAMPLE_MARGIN)
+    # Sample the TOP corners and a thin strip across the very top.
+    # In portrait photos, clothing and shoulders often bleed into bottom corners
+    # even at small margins. The top corners and top edge are always safe background.
+    corner_y = max(int(img_h * 0.06), 4)  # top 6% height
+    corner_x = max(int(img_w * 0.06), 4)  # side 6% width
 
-    # Sample only the FOUR CORNERS of the image.
-    # In any portrait photo the corners are guaranteed to be pure background —
-    # hair, face, shoulders and clothing never reach the very corners.
-    # This avoids false positives from clothing appearing along the bottom edge.
-    top_left     = img[:margin_y, :margin_x, :]
-    top_right    = img[:margin_y, img_w - margin_x:, :]
-    bottom_left  = img[img_h - margin_y:, :margin_x, :]
-    bottom_right = img[img_h - margin_y:, img_w - margin_x:, :]
+    top_left   = img[:corner_y, :corner_x, :]
+    top_right  = img[:corner_y, img_w - corner_x:, :]
+    top_strip  = img[:corner_y, corner_x:img_w - corner_x, :]  # full top strip
 
     bg_pixels = np.concatenate(
         [top_left.reshape(-1, 3), top_right.reshape(-1, 3),
-         bottom_left.reshape(-1, 3), bottom_right.reshape(-1, 3)],
+         top_strip.reshape(-1, 3)],
         axis=0
     )
 
     # Convert to grayscale values for brightness measurement
     bg_gray = 0.299 * bg_pixels[:, 2] + 0.587 * bg_pixels[:, 1] + 0.114 * bg_pixels[:, 0]
 
-    avg_brightness = float(np.mean(bg_gray))
-    color_variance = float(np.var(bg_pixels.astype(np.float32)))
+    # Filter out dark pixels (hair, clothing edges) — only measure actual background pixels.
+    # Real background pixels in a UAE-compliant photo should be bright (>140).
+    # This prevents hair/clothing bleeding into top corners from causing false failures.
+    bright_mask = bg_gray > 140
+    if bright_mask.sum() < len(bg_gray) * 0.3:
+        # Less than 30% of sampled pixels are bright — background is genuinely non-white
+        avg_brightness = float(np.mean(bg_gray))
+        color_variance = float(np.var(bg_pixels.astype(np.float32)))
+    else:
+        # Measure only the bright/background pixels, ignoring hair/clothing
+        bg_pixels_filtered = bg_pixels[bright_mask]
+        avg_brightness = float(np.mean(bg_gray[bright_mask]))
+        color_variance = float(np.var(bg_pixels_filtered.astype(np.float32)))
 
     brightness_ok = avg_brightness >= settings.BG_MIN_BRIGHTNESS
     uniformity_ok = color_variance <= settings.BG_MAX_COLOR_VARIANCE
